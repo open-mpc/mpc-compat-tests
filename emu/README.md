@@ -77,7 +77,8 @@ environment, and what the screen shows.
 | `self_update` | the Manager updates itself |
 | `theme_survives_update` | the dark theme is still there after the Manager's own update |
 | `long_press` | slow presses on a button count once each |
-| `power_cut_mid_apply` | QEMU is killed while an update keeps its safety copy; after the reboot the update goes through |
+| `power_cut_mid_apply` | QEMU is killed while an update keeps its safety copy (an installer that does not stage); after the reboot the update goes through |
+| `power_cut_while_staging` | QEMU is killed while the installer has the new version staged beside the old one; after the reboot the update goes through |
 | `full_disk` | the install drive fills up: the message says so, a removal still works, MPC.settings stays whole |
 | `drive_name_with_space` | an exFAT card called "EMU CARD": registered, installed to, updated, removed |
 | `exfat_noexec_drive` | a noexec drive is refused with its reason, installs go to the internal drive |

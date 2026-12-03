@@ -102,7 +102,12 @@ class T:
                 self.save_journal("mpc-went-down")
                 raise Fail("MPC went down during the first APPLY (pid %s, now %s): see journal-mpc-went-down.txt; manager.log ends %r"
                            % (pid[0], now or "none", self.vm.read(PM + "/manager.log")[-200:]))
-        self.vm.api("apply", post=True)
+        end = time.time() + emu.slow(20)
+        while True:                         # 409: the worker is busy with something it cannot queue behind, so the press can be repeated
+            rc, out = self.vm.post("apply")
+            if rc == 0 or "409" not in out or time.time() > end: break
+            time.sleep(0.5)
+        if rc: raise Fail("the first APPLY was refused: POST /api/apply exit %d: %s" % (rc, out.strip()[-200:]))
         time.sleep(1)
         return self.state(secs=secs, until=lambda s: not s.get("busy") and (s.get("ready") or s.get("failed")), why="APPLY prepared", gone=gone)
 

@@ -15,6 +15,7 @@ from run import scenario
 from routes import guest, wait_mpc, preload, mpc_pid, tail
 
 MENU_BUTTON = (60, 52)                 # the grid icon at the top left of the touch UI
+DIALOG_OK = (532, 770)                 # a dialog's single button
 NEW_PROJECT = (106, 770)
 MENU_NEXT = (1240, 456)                # MENU's next-page arrow
 
@@ -51,7 +52,8 @@ def open_menu_tile(t, what):
         t.vm.settle()
         ws = ocr.words(t.shot(what + "-menu"))
         if ocr.find(None, "PREFERENCES", ws) or time.time() > end: break
-        if ocr.find(None, "RECENT", ws): t.vm.tap(*NEW_PROJECT)     # "Select Project", what a restarted MPC opens on
+        if ocr.find(None, "MISSING", ws): t.vm.tap(*DIALOG_OK)      # "Project is missing plug-in files": it covers MENU's button
+        elif ocr.find(None, "RECENT", ws): t.vm.tap(*NEW_PROJECT)     # "Select Project", what a restarted MPC opens on
         else: t.vm.tap(*MENU_BUTTON)
         time.sleep(slow(3))
     t.check(ocr.find(None, "PREFERENCES", ws), "%s: MENU opens" % what)

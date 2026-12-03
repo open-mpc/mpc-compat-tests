@@ -34,6 +34,9 @@ fi
 python3 "$MV/tools/gen_vst.py" "$src/vst/vst.json" --params-h >/dev/null
 eval "$(python3 "$MV/tools/gen_vst.py" "$pm/vst/vst.json" --shell | grep -E '^(CFLAGS|CFLAGS_ARM|CFLAGS_A64|LIBS)=')"
 DEF="-DCATALOG_URL='\"$FIX/catalog.json\"' -DCATALOG_URL_FALLBACK='\"\"' -DPATCHES_URL='\"$FIX/patches.json\"' -DPATCHES_URL_FALLBACK='\"\"'"
+# the thumbnail pack of 2.2.0 and later: the fixture has none, so it answers 404 at once (the real address only times out in the guest,
+# which holds every catalog refresh up)
+DEF="$DEF -DTHUMBS_URL='\"$FIX/thumbs-pack.json\"' -DTHUMBS_ZIP_URL='\"$FIX/thumbs-pack.zip\"'"
 
 compile() {   # compile <arch> <version>: the same command as mpc-vst-plugins' tools/build_port.sh
     local arch=$1 ver=$2 img plat xf o
