@@ -1,6 +1,6 @@
 """The scenarios: what a person does with the Plugin Manager on the device, and what must be true on the device afterwards.
 Each starts from the ready snapshot: MPC running, the Manager (version A) on a track with its screen open, the catalog loaded."""
-import time
+import hashlib, io, json, os, time, zipfile
 from run import scenario, PM
 import emu
 from emu import Fail, log, slow
@@ -340,29 +340,87 @@ def readonly_addins(t):
     t.eq(res.get("emu-probe"), ("ok", "install 1.0.0"), "a plugin still installs")
 
 
-@scenario
-def power_cut_mid_apply(t):
-    """Power is lost while an update is keeping its safety copy (#46). After the reboot the plugin is as it was, and the update
-    then goes through: what the cut left behind does not block it."""
+def probe_with_installer(t, name, edit):
+    """Offer Emu Probe 1.0.1 with its install.sh changed by edit(text): the same package otherwise, under the file name `name`.
+    Call after fx.catalog(), which writes the entries afresh."""
+    c = json.load(open(os.path.join(t.fx.www, "catalog.json")))
+    v = [v for e in c["plugins"] if e["id"] == "emu-probe" for v in e["versions"] if v["version"] == "1.0.1"][0]
+    a = v["assets"][t.arch]
+    out = io.BytesIO(); hit = 0
+    with zipfile.ZipFile(os.path.join(t.fx.src, a["url"].rsplit("/", 1)[1])) as z, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as w:
+        for i in z.infolist():
+            body = z.read(i)
+            if i.filename.count("/") == 1 and i.filename.endswith("/install.sh"):
+                new = edit(body.decode()).encode(); hit += new != body; body = new
+            w.writestr(i, body)
+    if hit != 1: raise Fail("%s: the package's install.sh was not changed: has release.py's installer changed?" % name)
+    data = out.getvalue()
+    new = {"url": a["url"].rsplit("/", 1)[0] + "/" + name, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+    a.update(new)
+    if t.arch == "armv7": v.update(new)
+    t.fx.put(name, data)
+    t.fx.put("catalog.json", json.dumps(c, indent=1))
+
+
+def big_probe(t):
+    """Emu Probe 1.0.0 installed, with CUT_FILES MB of the user's files in its folder."""
     folder = "%s/%s" % (t.synths, PROBE)
     t.fx.catalog(emu_probe=["1.0.0"])
     t.refresh()
     res, lg = api_install(t, "emu-probe")
     t.eq(res.get("emu-probe"), ("ok", "install 1.0.0"), "result of the install")
-    # The user's files: many small ones, so the copy is a series of steps that can be stopped between. PM_SNAP_KB=0 (the threshold of
-    # apply.sh, through systemd's environment, gone after the reboot) sends even this size to the copy on the drive, which is what
-    # the cut must hit; the drive needs twice the folder plus 64 MB free for it.
+    # PM_SNAP_KB=0 (the threshold of apply.sh, through systemd's environment, gone after the reboot) makes even this size "big";
+    # the drive needs twice the folder plus 64 MB free.
     free = int(t.vm.out("df -Pm '%s' | awk 'NR==2 {print $4}'" % t.synths).strip() or 0)
-    t.check(free >= CUT_FILES * 2 + 64 + 32, "the drive has room for the safety copy (%d MB free)" % free)
+    t.check(free >= CUT_FILES * 2 + 64 + 32, "the drive has room for the update (%d MB free)" % free)
     t.vm.sh("mkdir -p '%s/user'; i=0; while [ $i -lt %d ]; do dd if=/dev/zero of=\"%s/user/$i.bin\" bs=1M count=1 2>/dev/null; i=$((i + 1)); done; sync"
             % (folder, CUT_FILES, folder), timeout=int(slow(300)))
     t.vm.sh("systemctl set-environment PM_SNAP_KB=0")
-    t.fx.catalog()
+    return folder
+
+
+def start_update(t):
+    """Queue the offered update and prepare it; False when it was not offered or not prepared."""
     st = t.reopen()
     t.eq(t.plugin("emu-probe", st).get("state"), "update", "the update is offered")
     t.queue("emu-probe")
     st = t.prepare()
-    if not t.check(st.get("ready"), "the update is prepared: %s" % st.get("status")): return
+    return t.check(st.get("ready"), "the update is prepared: %s" % st.get("status"))
+
+
+def cut_and_recover(t, folder):
+    """Cut the power now; after the reboot the plugin is as it was, and the update then goes through."""
+    t.vm.sh("sync", check=False)          # what was written so far is on the disk, as on a card that was written for a minute
+    t.vm.kill()
+    t.vm.start()
+    end = time.time() + slow(300)
+    while t.vm.sh("pidof MPC", check=False)[0] != 0:
+        if time.time() > end: raise Fail("MPC did not start after the power cut")
+        time.sleep(1)
+    time.sleep(slow(15))
+    t.has(t.vm.read(folder + "/mpc-plugin.json"), '"version": "1.0.0"', "the plugin's folder after the cut")
+    t.eq(int(t.vm.out("ls '%s/user' | wc -l" % folder).strip() or 0), CUT_FILES, "the user's files after the cut")
+    t.settings_ok()
+    t.fx.catalog()
+    st = t.reopen()
+    p = t.plugin("emu-probe", st)
+    t.eq((p.get("installed"), p.get("state")), ("1.0.0", "update"), "after the reboot the Manager sees 1.0.0 and offers the update")
+    res, lg = api_install(t, "emu-probe", secs=900)
+    t.eq(res.get("emu-probe"), ("ok", "install 1.0.1"), "result of the update after the power cut")
+    t.has(t.vm.read(folder + "/mpc-plugin.json"), '"version": "1.0.1"', "the folder's manifest")
+    t.eq(leftovers(t, t.synths), [], "nothing left over")
+    t.settings_ok()
+
+
+@scenario
+def power_cut_mid_apply(t):
+    """Power is lost while an update is keeping its safety copy (#46): the copy is made for a big folder only when the package's
+    installer does not stage its new version beside the old one (release.py's before 2026-09-29). After the reboot the plugin is as it
+    was, and the update then goes through: what the cut left behind does not block it."""
+    folder = big_probe(t)
+    t.fx.catalog()
+    probe_with_installer(t, "Emu-Probe-unstaged.zip", lambda s: s.replace("STAGE", "PMNEW"))
+    if not start_update(t): return
     # A helper in the guest freezes cp as soon as the copy has begun, so the cut lands inside the copy however fast this host is.
     part = "%s/.pm-safe-emu-probe.part" % t.synths
     t.vm.write("/tmp/pm-freeze-cp.sh", 'end=$(($(date +%%s) + %d)); while [ "$(date +%%s)" -lt $end ]; do\n'
@@ -378,27 +436,32 @@ def power_cut_mid_apply(t):
     t.eq(seen, [".pm-safe-emu-probe.part"], "what is on the drive at the cut")
     n = int(t.vm.out("ls '%s/%s/user' 2>/dev/null | wc -l" % (part, PROBE)).strip() or 0)
     t.check(0 < n < CUT_FILES, "the copy is partial at the cut (%d of %d files)" % (n, CUT_FILES))
-    t.vm.sh("sync", check=False)          # what was copied so far is on the disk, as on a card that was written for a minute
-    t.vm.kill()
     log("%s: power cut with %s in place" % (t.vm.instance, seen))
-    t.vm.start()
-    end = time.time() + slow(300)
-    while t.vm.sh("pidof MPC", check=False)[0] != 0:
-        if time.time() > end: raise Fail("MPC did not start after the power cut")
-        time.sleep(1)
-    time.sleep(slow(15))
-    left = [x for x in leftovers(t, t.synths) if x.startswith(".pm-s")]
-    t.check(left, "the cut left a partial safety copy behind (%s)" % left)
-    t.has(t.vm.read(folder + "/mpc-plugin.json"), '"version": "1.0.0"', "the plugin's folder after the cut")
-    t.settings_ok()
-    st = t.reopen()
-    p = t.plugin("emu-probe", st)
-    t.eq((p.get("installed"), p.get("state")), ("1.0.0", "update"), "after the reboot the Manager sees 1.0.0 and offers the update")
-    res, lg = api_install(t, "emu-probe", secs=900)
-    t.eq(res.get("emu-probe"), ("ok", "install 1.0.1"), "result of the update after the power cut")
-    t.has(t.vm.read(folder + "/mpc-plugin.json"), '"version": "1.0.1"', "the folder's manifest")
-    t.eq(leftovers(t, t.synths), [], "nothing left over")
-    t.settings_ok()
+    cut_and_recover(t, folder)
+
+
+@scenario
+def power_cut_while_staging(t):
+    """Power is lost while an update's installer has its new version staged beside the old one: no safety copy is kept for a big folder
+    then. After the reboot the plugin is as it was, and the update then goes through."""
+    folder = big_probe(t)
+    t.fx.catalog()
+    # the installer stops right after staging, so the cut lands there however fast this host is
+    probe_with_installer(t, "Emu-Probe-slow.zip",
+                         lambda s: s.replace('copy_a "portable/$SKIN" "$STAGE"\n', 'copy_a "portable/$SKIN" "$STAGE"\nsync; : > /tmp/pm-staged; sleep 600\n'))
+    t.vm.sh("rm -f /tmp/pm-staged")
+    if not start_update(t): return
+    t.launch()
+    end = time.time() + slow(240); staged = False
+    while time.time() < end and not staged:
+        staged = t.vm.exists("/tmp/pm-staged")
+        if not staged: time.sleep(0.5)
+    if not t.check(staged, "the installer was caught with its new version staged"): return
+    seen = leftovers(t, t.synths)
+    t.check(any(x.endswith(".new") for x in seen), "the staged folder is on the drive at the cut (%s)" % seen)
+    t.check(not any(x.startswith(".pm-safe") for x in seen), "no safety copy was made (%s)" % seen)
+    log("%s: power cut with %s in place" % (t.vm.instance, seen))
+    cut_and_recover(t, folder)
 
 
 @scenario
