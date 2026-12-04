@@ -348,10 +348,16 @@ def probe_with_installer(t, name, edit):
     a = v["assets"][t.arch]
     out = io.BytesIO(); hit = 0
     with zipfile.ZipFile(os.path.join(t.fx.src, a["url"].rsplit("/", 1)[1])) as z, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as w:
-        for i in z.infolist():
-            body = z.read(i)
+        bodies = [(i, z.read(i)) for i in z.infolist()]
+        sums = {}                                             # the installer checks itself against SHA256SUMS: keep that true
+        for n, (i, body) in enumerate(bodies):
             if i.filename.count("/") == 1 and i.filename.endswith("/install.sh"):
-                new = edit(body.decode()).encode(); hit += new != body; body = new
+                new = edit(body.decode()).encode(); hit += new != body
+                sums[hashlib.sha256(body).hexdigest() + "  install.sh"] = hashlib.sha256(new).hexdigest() + "  install.sh"
+                bodies[n] = (i, new)
+        for i, body in bodies:
+            if i.filename.count("/") == 1 and i.filename.endswith("/SHA256SUMS"):
+                for was, now in sums.items(): body = body.replace(was.encode(), now.encode())
             w.writestr(i, body)
     if hit != 1: raise Fail("%s: the package's install.sh was not changed: has release.py's installer changed?" % name)
     data = out.getvalue()
