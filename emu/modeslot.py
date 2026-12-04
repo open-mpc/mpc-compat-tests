@@ -9,11 +9,13 @@ Force) and must leave every other build alone. The scenario runs the published r
 build.sh puts the zips beside the fixture's files; PM_MODESLOT_DIR names another folder (a build to check before it is published).
 """
 import glob, os, re, time
+from PIL import Image
 import emu, ocr
 from emu import slow
 from run import scenario
 from routes import guest, wait_mpc, preload, mpc_pid, tail
 
+DIALOG_TITLE = (180, 190, 1100, 280)     # the title bar of a tall dialog
 MENU_BUTTON = (60, 52)                 # the grid icon at the top left of the touch UI
 DIALOG_OK = (532, 770)                 # a dialog's single button
 NEW_PROJECT = (106, 770)
@@ -50,9 +52,12 @@ def open_menu_tile(t, what):
     end = time.time() + slow(180)
     while True:
         t.vm.settle()
-        ws = ocr.words(t.shot(what + "-menu"))
+        shot = t.shot(what + "-menu")
+        ws = ocr.words(shot)
         if ocr.find(None, "PREFERENCES", ws) or time.time() > end: break
-        if ocr.find(None, "MISSING", ws): t.vm.tap(*DIALOG_OK)      # "Project is missing plug-in files": it covers MENU's button
+        # "Project is missing plug-in files" covers MENU's button; in the whole picture its title is not read, so read the title alone
+        title = ocr.norm(ocr.line(shot if hasattr(shot, "crop") else Image.open(shot), DIALOG_TITLE))
+        if ocr.find(None, "MISSING", ws) or "missing" in title: t.vm.tap(*DIALOG_OK)
         elif ocr.find(None, "RECENT", ws): t.vm.tap(*NEW_PROJECT)     # "Select Project", what a restarted MPC opens on
         else: t.vm.tap(*MENU_BUTTON)
         time.sleep(slow(3))
