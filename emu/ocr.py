@@ -6,7 +6,9 @@ from PIL import Image, ImageOps
 SCALE = 2
 
 
-REGIONS = ((0, 0, 1280, 800), (0, 738, 1280, 800))   # the whole screen, and the button bar again by itself (it is missed inside the full picture)
+# the whole screen; the button bar again by itself (it is missed inside the full picture); and the Manager's title (in the full picture
+# "OPEN MPC - PLUGIN MANAGER" is read as two lines)
+REGIONS = ((0, 0, 1280, 800), (0, 738, 1280, 800), (15, 112, 700, 168))
 
 
 def words(png):

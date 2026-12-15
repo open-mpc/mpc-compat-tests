@@ -47,6 +47,30 @@
    ]
   },
   {
+   "instance": "mpc-g1-3110",
+   "code": "ACVA",
+   "image": "MPC-3.11.0-Gen1-update.img",
+   "sha256": "f9297e37fe2e29cf067073cf6ffe360010c96adc889afdbf8896a7132e34e685",
+   "shards": 4,
+   "smoke": [
+    "fresh_install"
+   ]
+  },
+  {
+   "instance": "mpc-g2-3110",
+   "code": "ACVG",
+   "image": "MPC-3.11.0-Gen2-update.img",
+   "sha256": "8ff0d046e59175639629a1b64808c0eb0731eec7691442a9ed8a08e56ee3be8e",
+   "shards": 2,
+   "smoke": [
+    "fresh_install",
+    "plugin_install_update_remove",
+    "self_update",
+    "catalog_retry",
+    "store_install_update_remove_t"
+   ]
+  },
+  {
    "instance": "mpc-sample-130",
    "code": "AC50",
    "kind": "sample",
