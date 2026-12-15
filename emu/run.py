@@ -22,6 +22,7 @@ class T:
         self.vm, self.fx, self.out = vm, fx, out
         self.arch, self.synths = info["arch"], info["synths"]      # synths: where plugins are installed (VST2 Plugins on MPC OS 3.10.1+)
         self.external = bool(info.get("external_plugins"))         # this firmware loads plugins from "<drive>/VST2 Plugins"
+        self.firmware = info.get("firmware") or ""                 # its own version, e.g. "3.10.1.12"
         self.sample = info.get("kind") == "sample"                  # an MPC Sample (sample.py)
         self.gen = 2 if self.arch == "aarch64" else 1
         self.settings = prepare.SETTINGS

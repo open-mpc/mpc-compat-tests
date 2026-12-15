@@ -9,12 +9,12 @@ Force) and must leave every other build alone. The scenario runs the published r
 build.sh puts the zips beside the fixture's files; PM_MODESLOT_DIR names another folder (a build to check before it is published).
 """
 import glob, os, re, time
-from PIL import Image
-import emu, ocr
-from emu import slow
+import emu
+from emu import Fail, slow
 from run import scenario
 from routes import guest, wait_mpc, preload, mpc_pid, tail
 
+PROFILED = ("3.10.1.",)               # the MPC OS versions the published app has profiles for (plugin-manager modeslot/src/profiles_*.h)
 DIALOG_TITLE = (180, 190, 1100, 280)     # the title bar of a tall dialog
 MENU_BUTTON = (60, 52)                 # the grid icon at the top left of the touch UI
 DIALOG_OK = (532, 770)                 # a dialog's single button
@@ -48,6 +48,8 @@ def open_menu_tile(t, what):
     """MENU, then the Plugin Manager tile: what the screen shows after each step is kept in the results. A restarted MPC draws nothing for
     minutes on a slow guest, so MENU is tapped until its grid is up (PREFERENCES: only MENU has it, a track screen can also say
     "Plugin Manager"); the tile can be on the grid's second page."""
+    import ocr                         # here, not above: --list and --plan run on the host, which need not have PIL
+    from PIL import Image
     t.vm.wait_stable(secs=300)
     end = time.time() + slow(180)
     while True:
@@ -72,6 +74,7 @@ def open_menu_tile(t, what):
 
 
 def expect_page(t, what, *texts):
+    import ocr
     t.vm.wait_stable()
     ws = ocr.words(t.shot(what + "-page"))
     for text in texts:
@@ -82,7 +85,7 @@ def expect_page(t, what, *texts):
 def modeslot_app(t):
     """The Plugin Manager app from its zip: on a 3.10.1 machine the tile shows the Manager's own page and the web page answers; elsewhere
     the shim refuses but the app still starts, so the web page answers; a clean removal."""
-    expect = t.external
+    expect = t.firmware.startswith(PROFILED)
     _, pid = install(t, "Plugin-Manager-App", "pmapp")
     log = mpc_log(t)
     end = time.time() + slow(90)

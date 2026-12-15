@@ -13,7 +13,7 @@ Three tiers, from a quick look to everything:
 
     emu/run.sh --tier quick                  # four scenarios on one Gen1 and one Gen2
     emu/run.sh --tier changed [--since REF]  # what the files changed since REF (default origin/main) need
-    emu/run.sh --tier full                   # every scenario on all seven machines
+    emu/run.sh --tier full                   # every scenario on all nine machines
 
 `changed` (`tiers.py`) skips docs and the offline tests, runs the Manager's scenarios for a change in `src/`, `vst/` or `daemon/`, and
 only the scenarios edited in a scenario file. Anything else, the harness included, means the full matrix. It does not see a change
@@ -41,7 +41,7 @@ Building the instances (once; about ten minutes each, needs the firmware images 
     emu/qe scripts/build_scripts/new_instance.sh --name mpc-g2-3100 --product-code ACVG --firmware $FIRMWARE_DIR/MPC-3.10.0-Gen2-update.img
 
 Any other firmware or model is another instance (`--name`, `--product-code`), run with `./run.sh -i <name>`; `mpc-g1-3101` and
-`mpc-g2-3101` are MPC OS 3.10.1. The scenarios do not name a firmware: the preparation asks the MPC binary whether it loads plugins
+`mpc-g2-3101` are MPC OS 3.10.1, `mpc-g1-3110` and `mpc-g2-3110` are 3.11.0. The scenarios do not name a firmware: the preparation asks the MPC binary whether it loads plugins
 from `<drive>/VST2 Plugins`, sets the machine up accordingly, and the few checks that differ by design read `t.external`.
 
 ## How it works
