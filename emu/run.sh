@@ -40,6 +40,8 @@ case "$tier" in
 esac
 [ ${#inst[@]} -gt 0 ] || inst=(mpc-g1-391 mpc-g2-3100)
 [ -z "$tier" ] || echo "tier $tier: ${inst[*]}"
+# 32-bit MPC OS 3.11 boots so slowly under emulation that systemd's 90 s device timeout drops it to emergency mode
+case " ${inst[*]} " in *" mpc-g1-3110 "*) export KERNEL_EXTRA_ARGS="${KERNEL_EXTRA_ARGS:-systemd.default_device_timeout_sec=900 systemd.default_timeout_start_sec=900}" ;; esac
 [ -n "$jobs" ] || [ -z "${GITHUB_ACTIONS:-}" ] || jobs=1
 # PM_EMU_TIMESCALE: how much slower than a desktop the guest runs here; every timeout is multiplied by it. A GitHub-hosted runner
 # is about 3.3 times slower (Gen1 slower again), so 4 there unless given.

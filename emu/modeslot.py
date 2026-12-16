@@ -9,12 +9,12 @@ Force) and must leave every other build alone. The scenario runs the published r
 build.sh puts the zips beside the fixture's files; PM_MODESLOT_DIR names another folder (a build to check before it is published).
 """
 import glob, os, re, time
-import emu
+from PIL import Image
+import emu, ocr
 from emu import Fail, slow
 from run import scenario
 from routes import guest, wait_mpc, preload, mpc_pid, tail
 
-PROFILED = ("3.10.1.",)               # the MPC OS versions the published app has profiles for (plugin-manager modeslot/src/profiles_*.h)
 DIALOG_TITLE = (180, 190, 1100, 280)     # the title bar of a tall dialog
 MENU_BUTTON = (60, 52)                 # the grid icon at the top left of the touch UI
 DIALOG_OK = (532, 770)                 # a dialog's single button
@@ -83,9 +83,10 @@ def expect_page(t, what, *texts):
 
 @scenario
 def modeslot_app(t):
-    """The Plugin Manager app from its zip: on a 3.10.1 machine the tile shows the Manager's own page and the web page answers; elsewhere
-    the shim refuses but the app still starts, so the web page answers; a clean removal."""
-    expect = t.firmware.startswith(PROFILED)
+    """The Plugin Manager app from its zip: on a machine that loads plug-ins from VST2 Plugins (MPC OS 3.10.1 and 3.11.0, the builds
+    the app has profiles for) the tile shows the Manager's own page and the web page answers; elsewhere the shim refuses but the app
+    still starts, so the web page answers; a clean removal."""
+    expect = t.external
     _, pid = install(t, "Plugin-Manager-App", "pmapp")
     log = mpc_log(t)
     end = time.time() + slow(90)
@@ -112,3 +113,77 @@ def modeslot_app(t):
     t.check(rc == 0 and "Removed" in out, "pm-app: uninstall.sh exit %d: %s" % (rc, tail(out)))
     wait_mpc(t, other_than=pid)
     t.hasnt(preload(t), "modeslot.so", "pm-app: MPC no longer preloads it")
+
+
+def serve_app(t):
+    """The app's zip as a catalog entry and the real Addin Restore patch (from MPC_VST) in the fixture, as the live catalog lists them."""
+    import hashlib, json, zipfile
+    folder = os.environ.get("PM_MODESLOT_DIR") or t.fx.src
+    z = newest_zip(folder, "Plugin-Manager-App", t.arch)
+    if not z: raise Fail("no Plugin-Manager-App zip for %s in %s" % (t.arch, folder))
+    data = open(z, "rb").read()
+    with zipfile.ZipFile(z) as f:
+        man = json.loads(f.read([n for n in f.namelist() if n.endswith("/mpc-plugin.json")][0]))
+    t.fx.put("pm-app.zip", data)
+    a = {"url": "http://10.0.2.2:8731/pm-app.zip", "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)}
+    ver = dict(a, version=man["version"], assets={t.arch: a}, defer=True, channel="stable", date="2026-04-01", yanked=False,
+               manifest=man, max_glibc=man.get("max_glibc", ""), os_compat=[], gen2=t.arch == "aarch64", notes="A fixture release.")
+    t.fx.full["plugins"].append({"id": "pm-app", "name": "Plugin Manager App", "author": "sd88me", "repo": "open-mpc/plugin-manager",
+        "kind": "addin", "license": "MIT", "style": "utility", "tags": ["test"], "summary": "The app under test.",
+        "distribution": "release", "source_available": True, "latest": man["version"], "versions": [ver]})
+    mv = os.environ["MPC_VST"]
+    script = open(os.path.join(mv, "tools/mpc_patch/addin_restore/addin-restore-patch.sh"), "rb").read()
+    entry = [p for p in json.load(open(os.path.join(mv, "catalog/patches.json")))["patches"] if p["id"] == "addin-restore"][0]
+    entry["script"] = {"url": "http://10.0.2.2:8731/addin-restore.sh", "sha256": hashlib.sha256(script).hexdigest()}
+    t.fx.put("addin-restore.sh", script)
+    t.fx.put("patches.json", json.dumps({"schema": 1, "patches": [entry]}))
+    t.fx.catalog(only=["plugin-manager-g2", "pm-app"])
+    return man["version"]
+
+
+def loaded(t, what, secs=300):
+    """Wait for an MPC that preloads the shim (after a reboot Addin Restore restarts MPC once to get there)."""
+    end = time.time() + slow(secs)
+    while time.time() < end:
+        env = t.vm.sh("p=$(pidof MPC) && tr '\\0' '\\n' < /proc/${p%% *}/environ | grep '^LD_PRELOAD='", check=False)[1]
+        if "pm-app/modeslot.so" in env: return True
+        time.sleep(2)
+    return t.check(False, "%s: MPC preloads the app's shim" % what)
+
+
+def app_checks(t, what):
+    if not loaded(t, what): return
+    end = time.time() + slow(90)
+    while time.time() < end and not t.vm.out("pidof openmpc-pm-daemon || true").strip(): time.sleep(1)
+    t.has(mpc_log(t), "modeslot: installed:", "%s: the shim installed" % what)
+    state = ""
+    end = time.time() + slow(90)
+    while time.time() < end and '"version"' not in state:
+        state = t.vm.out("wget -q -O - http://127.0.0.1:8790/api/state 2>/dev/null || true")
+        time.sleep(2)
+    t.has(state, '"version"', "%s: the web page answers on port 8790" % what)
+    open_menu_tile(t, what)
+    expect_page(t, what, "PLUGIN MANAGER")
+
+
+@scenario
+def app_from_catalog(t):
+    """The Plugin Manager app installed the way a user gets it: from the catalog, through the Manager (which adds Addin Restore on
+    Gen2), and still there after the machine reboots."""
+    if not t.external: return
+    ver = serve_app(t)
+    st = t.refresh()
+    if st.get("migrate"): t.vm.api("migrate?on=0", post=True)
+    t.queue("pm-app")
+    res, lg = t.apply()
+    t.eq(res.get("pm-app"), ("ok", "install %s" % ver), "result of the install")
+    t.check(t.vm.exists("/data/mpc-addins/pm-app/modeslot.so"), "the app is in /data/mpc-addins/pm-app")
+    restore = t.vm.out("ls /nvme/'MPC Documents/Devices/Addin Restore' 2>/dev/null || true")
+    if t.arch == "aarch64": t.has(restore, "addin_restore.lua", "Addin Restore was installed with the app")
+    app_checks(t, "installed")
+    # an orderly shutdown: MPC is stopped first (a cut with it running only adds its "not properly shut down" box), then off and on
+    t.vm.sh("systemctl stop acvs && sync", check=False, timeout=int(slow(120)))
+    t.vm.kill()
+    t.vm.start()
+    app_checks(t, "rebooted")
+    t.keep("device.txt")
