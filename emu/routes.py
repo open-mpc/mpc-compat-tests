@@ -324,6 +324,33 @@ def zip_addin_by_hand(t):
         addin_removed(t, "addin uninstall.sh" + (" -t" if tf else ""), before)
 
 
+@route
+def published_manager_by_hand(t):
+    """The PUBLISHED Plugin Manager zips on this firmware (PM_PUBLISHED_DIR holds Plugin-Manager-G2-<v>-mpc-<arch>.zip; PM_PUBLISHED_VERSIONS,
+    default "2.3.1 2.5.0"): each one's install.sh run by hand in order, so the later ones go over the earlier, as the Manager's own update
+    does. After each: MPC restarted, the folder's manifest has the version, MPC.settings lists the Manager once, and the Manager's screen opens.
+    Made to find out whether a release still works on an older firmware (the MPC OS 3.9.1 freeze)."""
+    src = os.environ.get("PM_PUBLISHED_DIR", "")
+    if not src: t.check(False, "PM_PUBLISHED_DIR is not set"); return
+    for ver in os.environ.get("PM_PUBLISHED_VERSIONS", "2.3.1 2.5.0").split():
+        fn = "Plugin-Manager-G2-%s-mpc-%s.zip" % (ver, t.arch)
+        try: t.fx.put(fn, open(os.path.join(src, fn), "rb").read())
+        except OSError as e: t.check(False, "%s: %s" % (fn, e)); return
+        real_mpc(t); pid = mpc_pid(t)
+        d = ss.unpack(t, "Plugin-Manager-G2-%s" % ver, t.arch)
+        rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + ver, 900)
+        if not t.check(rc == 0 and "Done." in out, "Manager %s install.sh: exit %d: %s" % (ver, rc, tail(out))): return
+        wait_mpc(t, other_than=pid, secs=300)
+        man = t.vm.out("cat '%s'/*Plugin\\ Manager*/mpc-plugin.json 2>/dev/null || true" % t.synths)
+        t.has(man, '"version": "%s"' % ver, "Manager %s: the folder's manifest" % ver)
+        t.eq(t.settings_text().count("openmpc_pm_g2.so"), 1, "Manager %s: MPC.settings lists the Manager once" % ver)
+        try:
+            prepare.open_manager(t.vm, keep=t.out)
+            t.screen_shows("OPEN MPC - PLUGIN MANAGER", "LOCATIONS", name="manager-" + ver)
+        except Fail as e:
+            t.check(False, "Manager %s: its screen opens: %s" % (ver, e)); return
+
+
 # ---- route 2: tools/mpc-store.sh on the device -------------------------------------------------------------------------------------
 
 def store(t, args, target=None, name="store", by_option=False, timeout=600):
