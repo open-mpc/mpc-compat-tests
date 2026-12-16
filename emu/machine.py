@@ -144,12 +144,12 @@ def make(instance):
     try:
         vm.start()
         boot = time.time() - t0
-        end = time.time() + 300
+        end = time.time() + emu.slow(300)           # MPC's first start; PM_EMU_TIMESCALE for a slow host
         while not vm.exists(SETTINGS):
             if time.time() > end: raise Fail("MPC never wrote its settings file")
             time.sleep(3)
         mpc_up = time.time() - t0
-        time.sleep(10)
+        time.sleep(emu.slow(60))                   # let MPC finish starting: stopping it earlier counts as a crash on MPC OS 3.11
         firmware = vm.out("cat /tmp/com.akaipro.mpc.version 2>/dev/null || true").strip()
         vm.sh("systemctl stop acvs"); time.sleep(2)
         ext = external_plugins(vm)
