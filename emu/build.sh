@@ -137,12 +137,12 @@ docker run --rm -u "$U" -v "$MV/tools/desktop":/src:ro -v "$fx":/o -v "$out/cach
     -e CGO_ENABLED=0 -e GOOS=linux -e GOARCH=amd64 -w /src golang:1.26 go build -trimpath -ldflags "-X main.version=emu" -o /o/mpc-installer .
 MPC_VST="$MV" python3 "$here/fixture.py" "$out" "$label" $VA $VB
 # the published Plugin Manager app (modeslot.py), as released
-APP=https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-app-v2.3.1
+APP=https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-app-v2.5.1
 mkdir -p "$out/cache"
-for p in armv7:25f4cd684bc59d8b6b4d4efd0508f2afe235f51b0d1025a976ec06176ec64ba7 aarch64:07d7ff0e8391f71eb0cefa33e059ec357b48ade5b54bd7882bd6c13ee8b9f2b9; do
-    n="Plugin-Manager-App-2.3.1-mpc-${p%:*}.zip"; az="$out/cache/$n"
+for p in armv7:368a5dd04633a1525b3f146ee1bff883b48062856d2931c3151eb5e47882670e aarch64:b9aa55ac893137d42196fe7dcd77822830f173b7909c812776a9851100387bd7; do
+    n="Plugin-Manager-App-2.5.1-mpc-${p%:*}.zip"; az="$out/cache/$n"
     [ -f "$az" ] || curl -fsSL -o "$az" "$APP/$n"
-    echo "${p#*:}  $az" | sha256sum -c --quiet - || { echo "$n is not the published 2.3.1" >&2; rm -f "$az"; exit 1; }
+    echo "${p#*:}  $az" | sha256sum -c --quiet - || { echo "$n is not the published 2.5.1" >&2; rm -f "$az"; exit 1; }
     cp "$az" "$fx/"
 done
 # what full_disk fills a drive with (src/fill.c): served beside the zips, not in any catalog
