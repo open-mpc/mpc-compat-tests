@@ -27,6 +27,7 @@ import emu, prepare, sample
 import sample_scenarios as ss
 from emu import Fail, log, slow, FIXTURE_ADDR, FIXTURE_PORT
 from run import route
+import run as _run
 
 ADDIN = "/data/mpc-addins/emu-addin"
 STORE = "/tmp/mpc-store.sh"
@@ -376,6 +377,13 @@ def published_manager_refused(t):
     t.has(man, '"version": "%s"' % old, "after the refusal the folder's manifest still has %s" % old)
     t.eq(t.settings_text().count("openmpc_pm_g2.so"), 1, "after the refusal MPC.settings lists the Manager once")
     t.eq(mpc_pid(t), pid, "after the refusal MPC was not restarted")
+
+
+# These two need the published zips on disk (PM_PUBLISHED_DIR), so they are by hand only: without it they are not scenarios at all
+# (the nightly runs every scenario, and "PM_PUBLISHED_DIR is not set" failed them on every machine). With it, -k names one.
+if not os.environ.get("PM_PUBLISHED_DIR"):
+    for _f in (published_manager_by_hand, published_manager_refused):
+        _run.SCENARIOS.remove(_f); _run.SAMPLE_SCENARIOS.remove(_f)
 
 
 # ---- route 2: tools/mpc-store.sh on the device -------------------------------------------------------------------------------------
