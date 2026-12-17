@@ -351,6 +351,33 @@ def published_manager_by_hand(t):
             t.check(False, "Manager %s: its screen opens: %s" % (ver, e)); return
 
 
+@route
+def published_manager_refused(t):
+    """A Manager that refuses this firmware (the MPC OS 3.9.1 freeze): PM_PUBLISHED_DIR holds the zips; the first of PM_PUBLISHED_VERSIONS
+    (default "2.3.1 2.5.2") installs, then the second's install.sh must fail with "needs MPC OS" and change nothing: the folder's manifest
+    still has the first version, MPC.settings lists the Manager once, and MPC was not restarted."""
+    src = os.environ.get("PM_PUBLISHED_DIR", "")
+    if not src: t.check(False, "PM_PUBLISHED_DIR is not set"); return
+    old, new = (os.environ.get("PM_PUBLISHED_VERSIONS", "2.3.1 2.5.2").split() + ["", ""])[:2]
+    for ver in (old, new):
+        fn = "Plugin-Manager-G2-%s-mpc-%s.zip" % (ver, t.arch)
+        try: t.fx.put(fn, open(os.path.join(src, fn), "rb").read())
+        except OSError as e: t.check(False, "%s: %s" % (fn, e)); return
+    real_mpc(t); pid = mpc_pid(t)
+    d = ss.unpack(t, "Plugin-Manager-G2-%s" % old, t.arch)
+    rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + old, 900)
+    if not t.check(rc == 0 and "Done." in out, "Manager %s install.sh: exit %d: %s" % (old, rc, tail(out))): return
+    wait_mpc(t, other_than=pid, secs=300)
+    pid = mpc_pid(t)
+    d = ss.unpack(t, "Plugin-Manager-G2-%s" % new, t.arch)
+    rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + new, 900)
+    t.check(rc != 0 and "needs MPC OS" in out, "Manager %s install.sh refuses: exit %d: %s" % (new, rc, tail(out)))
+    man = t.vm.out("cat '%s'/*Plugin\\ Manager*/mpc-plugin.json 2>/dev/null || true" % t.synths)
+    t.has(man, '"version": "%s"' % old, "after the refusal the folder's manifest still has %s" % old)
+    t.eq(t.settings_text().count("openmpc_pm_g2.so"), 1, "after the refusal MPC.settings lists the Manager once")
+    t.eq(mpc_pid(t), pid, "after the refusal MPC was not restarted")
+
+
 # ---- route 2: tools/mpc-store.sh on the device -------------------------------------------------------------------------------------
 
 def store(t, args, target=None, name="store", by_option=False, timeout=600):
