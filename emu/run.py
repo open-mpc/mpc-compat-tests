@@ -9,7 +9,7 @@ what another did. Results go to emu/results/<instance>/<build>/<scenario>/ (what
 per scenario to results/<instance>/<build>/summary.json."""
 import argparse, glob, hashlib, json, os, shutil, subprocess, sys, time, traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import emu, machine, prepare
+import audit, emu, machine, prepare
 from emu import Fail, log
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -308,7 +308,21 @@ def run_attempt(instance, label, sc, info, fx, snapshot, tclass, logs):
                                                                          "%s-%s" % (sc.__name__, time.strftime("%H%M%S"))))
         if info.get("arch") != "aarch64": prepare.start_sampler(vm)
         t = tclass(vm, fx, info, out)
-        sc(t)
+        mode = os.environ.get("PM_AUDIT")
+        audit_before = audit.snapshot(vm) if mode and (mode != "strict" or sc.__name__ in audit.UNINSTALL) else None
+        try:
+            sc(t)
+        finally:
+            if audit_before is not None and vm.proc and vm.proc.poll() is None:
+                try:
+                    after = audit.snapshot(vm)
+                    log("%s %s: audit +%d -%d ~%d" % ((instance, sc.__name__) + audit.write(out, audit_before, after)))
+                    if os.environ.get("PM_AUDIT") == "strict":
+                        import sample
+                        t.problems += ["audit: " + x for x in audit.problems(audit_before, after, sample.is_sample(instance))]
+                except Exception as e:
+                    log("%s %s: audit failed: %s" % (instance, sc.__name__, e))
+                    if os.environ.get("PM_AUDIT") == "strict": t.problems.append("audit: the listing failed: %s" % e)
         problems = t.problems
     except Fail as e:
         problems = (t.problems if t else []) + ["stopped: %s" % e]
@@ -444,6 +458,7 @@ def main():
     ap.add_argument("--merge", metavar="ROOT", help="write summary.json from the workers' results in ROOT (jobs.py)")
     a = ap.parse_args()
     import run, scenarios, sample, sample_scenarios, routes, modeslot   # noqa: they register with the module named run, which is not this one when run as a script
+    if os.environ.get("PM_AUDIT"): import audit_idle   # noqa: the audit's control scenario
     kind = "sample" if sample.is_sample(a.instance) else "manager"
     SCENARIOS[:] = run.SAMPLE_SCENARIOS if kind == "sample" else run.SCENARIOS
     todo = [s for s in SCENARIOS if not a.k or any(k in s.__name__ for k in a.k)]

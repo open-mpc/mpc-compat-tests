@@ -106,6 +106,22 @@ FINDINGS.md. A scenario can record a finding (what the device does that a user s
 Each checks that the files land where MPC on that device loads them, that MPC.settings and plugin.json are right, and that MPC loads
 the plugin or addin after the route's restart. `run.sh -k zip_ -k store_ -k desktop_` runs them alone. `run.sh -i a -i b` runs machines at once.
 
+### What an uninstall leaves
+
+Every removal, through the Manager, by hand, the store or the desktop app, ends with `clean()` (`routes.py`). It fails on an empty
+state file (`.mpc-store`, `.openmpcpm-installed`), the Manager's cached zip of a removed package or its empty cache folder, an empty
+`/data/mpc-addins`, and a `.bak-mpc-addins` backup once no addin is installed. On MPC OS 3.11 it also waits until MPC has run for
+75 s and checks Enable Enhancements, VST2 Support and Launchers are still on. MPC 3.11 turns them off at the next start when it was
+stopped in the second or two before it catches SIGTERM, because it then finds its `MPC.running` file left behind and takes that
+for a crash. `modeslot_app` runs it only for an app built with `pm-app-remove.sh` (the published 2.5.1 app has the older
+addin installer), and then also checks that the app took away its unit, its `/run` folders and its launcher tile.
+
+`PM_AUDIT=1` lists every writable filesystem of the guest before and after each scenario and writes the difference to
+`audit-diff.txt` and the settings files' own diffs to `audit-settings.diff`. `audit_idle` is the control, MPC restarted and nothing
+else. `PM_AUDIT=strict` lists only the scenarios that remove everything they install (`audit.UNINSTALL`), and fails one on anything
+outside the noise `audit.py` lists (logs, MPC's own bookkeeping, its image
+cache, settings backups, the Manager's history, and on the Sample the RACK addin).
+
 The internal drive is a disk the harness adds to the VM (`shim/qemu-system-aarch64`). Attached drives are loop images mounted under `/media/<label>` in the guest, with the mount options a device was seen to use. The power cut
 is QEMU's `quit` after a guest `sync`: what was written is on the disk, nothing after it is.
 

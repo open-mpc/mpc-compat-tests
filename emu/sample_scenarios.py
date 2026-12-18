@@ -321,3 +321,5 @@ def sample_uninstall(t):
     t.eq(in_project(t), 1, "the project still names the removed effect (the uninstaller does not edit projects)")
     sample.main_screen(t.vm); t.shot("after-uninstall")
     t.keep_journal("uninstall")
+    from routes import clean   # routes imports this module
+    clean(t, "uninstall.sh -t")

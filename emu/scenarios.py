@@ -72,6 +72,8 @@ def plugin_install_update_remove(t):
     t.hasnt(t.settings_text(), "emu_probe.so", "MPC.settings after the removal")
     t.has(t.settings_text(), "openmpc_pm_g2.so", "MPC.settings still lists the Manager")
     t.settings_ok()
+    from routes import clean   # routes registers its scenarios after these
+    clean(t, "the Manager's removal", ("emu-probe",))
 
 
 def mpc_env(t):
@@ -103,6 +105,8 @@ def addin_install_remove(t):
     t.check(not t.vm.exists("/data/mpc-addins/emu-addin"), "the addin's folder is gone")
     t.eq(mpc_env(t), before, "MPC's LD_PRELOAD is what it was")
     t.check(not t.vm.exists("/tmp/emu-addin.loaded"), "MPC no longer loads the addin")
+    from routes import clean   # routes registers its scenarios after these
+    clean(t, "the Manager's addin removal", ("emu-addin",))
 
 
 @scenario

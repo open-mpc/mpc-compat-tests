@@ -229,6 +229,7 @@ def check_removed(t, p, what):
     txt = t.settings_when(lambda x: p.so not in x)
     t.hasnt(txt, p.so, "%s: %s" % (what, os.path.basename(t.settings)))
     t.settings_ok(os.path.basename(t.settings))
+    clean(t, what)
 
 
 def addin_installed(t, what, before):
@@ -254,6 +255,45 @@ def addin_removed(t, what, before):
     t.check("MPC" not in who.split("\n"), "%s: MPC no longer loads the addin (marker: %r)" % (what, who))
     p = wait_mpc(t)
     t.hasnt(t.vm.out("cat /proc/%s/maps 2>/dev/null || true" % p) if p else "", "emu_addin.so", "%s: the running MPC's memory" % what)
+    clean(t, what)
+
+
+# What no removal may leave, whichever way it went (FINDINGS.md, uninstall audit 2026-12-18). The full listing is PM_AUDIT=strict.
+CLEAN = r"""
+for d in /data /storage /nvme /media/*; do
+    [ -d "$d" ] || continue
+    find "$d" -xdev -maxdepth 3 \( -name .mpc-store -o -name .openmpcpm-installed \) -size 0 2>/dev/null | sed 's/^/an empty state file: /'
+    c="$d/.openmpcpm-cache"
+    if [ -d "$c" ] && [ -z "$(ls -A "$c/pkg" 2>/dev/null)" ] && [ -z "$(ls "$c" | grep '\.zip$')" ]; then echo "an empty cache folder: $c"; fi
+    for id in %s; do ls "$c/$id"-*.zip 2>/dev/null | sed 's/^/the cached zip of a removed package: /'; done
+    a="$d/mpc-addins"
+    if [ -d "$a" ] && [ -z "$(ls -A "$a")" ]; then echo "an empty folder: $a"; fi
+done
+if [ -z "$(ls -d /data/mpc-addins/*/ 2>/dev/null)" ]; then
+    find /etc /data/system -xdev -name '*.bak-mpc-addins' 2>/dev/null | sed 's/^/a backup the addin installer no longer needs: /'
+fi
+"""
+
+
+def mpc_age(t):
+    """Seconds since MPC's service last started (a large number when that cannot be read)."""
+    out = t.vm.out("s=$(systemctl show -p ActiveEnterTimestampMonotonic --value acvs 2>/dev/null); echo ${s:-0} $(cut -d' ' -f1 /proc/uptime)").split()
+    try: return float(out[1]) - int(out[0]) / 1e6 if int(out[0]) else 1e9
+    except (IndexError, ValueError): return 1e9
+
+
+def clean(t, what, removed=()):
+    """Nothing an uninstall should take away is left (empty state files and folders, cached zips, backups only an addin needed), and
+    MPC OS 3.11 kept Enhancements on. It turns them off at a start after MPC was stopped before it could quit cleanly, and writes that
+    to its settings within a minute or so of that start, so on 3.11 this waits until MPC has run that long."""
+    out = t.vm.out(CLEAN % " ".join(removed))
+    t.eq([x for x in out.split("\n") if x.strip()], [], "%s: nothing left behind" % what)
+    if "Enhancements.Launchers" in t.settings_text():
+        wait = slow(75) - mpc_age(t)
+        if wait > 0: time.sleep(wait)
+        txt = t.settings_text()
+        for k in ("Enabled", "VST2Support", "Launchers"):
+            t.hasnt(txt, '"Enhancements.%s" val="0"' % k, "%s: Enhancements.%s is still on" % (what, k))
 
 
 # ---- route 1: a release zip's own install.sh and uninstall.sh, by hand -----------------------------------------------------------
@@ -507,6 +547,7 @@ def store_dependency(t):
     asked_restart(t, "remove both")
     t.eq(found(t, "acme - VST - Emu Probe") + found(t, "acme - VST - Emu Probe Out"), [], "folders left after removing both")
     t.settings_ok(os.path.basename(t.settings))
+    clean(t, "remove both")
 
 
 @route
