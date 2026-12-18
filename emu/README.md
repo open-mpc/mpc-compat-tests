@@ -78,7 +78,6 @@ environment, and what the screen shows.
 | `theme_survives_update` | the dark theme is still there after the Manager's own update |
 | `long_press` | slow presses on a button count once each |
 | `power_cut_mid_apply` | QEMU is killed while an update keeps its safety copy (an installer that does not stage); after the reboot the update goes through |
-| `power_cut_while_staging` | QEMU is killed while the installer has the new version staged beside the old one; after the reboot the update goes through |
 | `full_disk` | the install drive fills up: the message says so, a removal still works, MPC.settings stays whole |
 | `drive_name_with_space` | an exFAT card called "EMU CARD": registered, installed to, updated, removed |
 | `exfat_noexec_drive` | a noexec drive is refused with its reason, installs go to the internal drive |
@@ -98,6 +97,7 @@ FINDINGS.md. A scenario can record a finding (what the device does that a user s
 |---|---|
 | `zip_install_by_hand`, `zip_install_by_hand_t` | a release zip's `install.sh` and `uninstall.sh` by hand, without and with `-t`: install, update over the older version, remove |
 | `zip_addin_by_hand` | an addin's `install.sh` and `uninstall.sh` by hand |
+| `published_manager_by_hand`, `published_manager_refused` | the published Manager zips (`PM_PUBLISHED_VERSIONS`, default 2.3.1 and 2.5.2; `build.sh` downloads them) by hand in order; and the newer one's `install.sh` refusing a firmware below its `min_os`, changing nothing (only where it applies) |
 | `store_install_update_remove`, `store_install_update_remove_t` | `mpc-store.sh` on the device, without and with `-t` |
 | `store_list`, `store_dependency`, `store_device_limited` | its list, a plugin that brings another, entries limited to a device and the reverse |
 | `store_addin_install_remove`, `store_sync_prune` | an addin through it; `sync` and `prune` |
