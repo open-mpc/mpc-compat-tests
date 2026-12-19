@@ -486,6 +486,10 @@ def main():
     kind = "sample" if sample.is_sample(a.instance) else "manager"
     SCENARIOS[:] = run.SAMPLE_SCENARIOS if kind == "sample" else run.SCENARIOS
     todo = [s for s in SCENARIOS if not a.k or any(k in s.__name__ for k in a.k)]
+    if not a.k and kind == "manager":       # machines.json "logic": run on logic_on only, unless named with -k
+        try: mj = json.load(open(os.path.join(HERE, "..", "machines.json")))
+        except (OSError, ValueError): mj = {}
+        if a.instance not in mj.get("logic_on", [a.instance]): todo = [s for s in todo if s.__name__ not in mj.get("logic", [])]
     other = [s.__name__ for s in (run.SCENARIOS if kind == "sample" else run.SAMPLE_SCENARIOS) if a.k and any(k in s.__name__ for k in a.k)]
     if other: log("%s: not run here (%s): %s" % (a.instance, "MPC Sample, no plugin browser" if kind == "sample" else "the MPC Sample's", " ".join(other)))
     if a.list:

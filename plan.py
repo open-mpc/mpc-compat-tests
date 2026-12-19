@@ -24,12 +24,15 @@ def scenarios():
     """The scenarios each kind of machine runs, in the order they are written."""
     read = lambda f, deco: re.findall(r"^@%s\ndef (\w+)" % deco, open(os.path.join(HERE, "emu", f)).read(), re.M)
     routes = read("routes.py", "route")
-    return {"manager": read("scenarios.py", "scenario") + read("modeslot.py", "scenario") + routes, "sample": read("sample_scenarios.py", "sample_scenario") + routes}
+    return {"manager": read("scenarios.py", "scenario") + read("modeslot.py", "scenario") + read("repro104.py", "scenario") + routes, "sample": read("sample_scenarios.py", "sample_scenario") + routes}
 
 
 def cost(times, inst, s):
     t = times.get(inst) or {}
     return t.get(s, sum(t.values()) / len(t) if t else 200)
+
+
+LOGIC, LOGIC_ON = set(), set()        # machines.json: scenarios run only on logic_on unless named
 
 
 def full(ms, names, times, pick, ks, suite="smoke"):
@@ -44,6 +47,7 @@ def full(ms, names, times, pick, ks, suite="smoke"):
     for m in ms:
         if pick and m["instance"] not in pick or not pick and m.get("retired"): continue     # a retired machine runs only when named
         own = names[m.get("kind", "manager")]
+        if not ks and m["instance"] not in LOGIC_ON and m.get("kind", "manager") == "manager": own = [n for n in own if n not in LOGIC]   # machines.json "logic"; named ones run anywhere
         todo = (own if m.get("smoke") == "all" else m.get("smoke", [])) if smoke else [s for s in ks if s in own] if ks else own
         if not todo: continue
         total = sum(cost(times, m["instance"], s) for s in todo)        # a shard costs its setup too: at least ~400 s of scenarios each
@@ -66,6 +70,7 @@ def rolling(ms, names, times, recs, target, jobs, budget, again=False):
     cells = []
     for m in ms:
         for s in names[m.get("kind", "manager")]:
+            if m.get("kind", "manager") == "manager" and m["instance"] not in LOGIC_ON and s in LOGIC: continue
             r = last.get((m["instance"], s)); c = (m["instance"], s)
             on_target = r is not None and all(r.get(k) == v for k, v in target.items())
             rank = 0 if not on_target else 1 if (not r["ok"] or c in flaky) else 2
@@ -105,7 +110,8 @@ if __name__ == "__main__":
     ap.add_argument("--explain", action="store_true", help="rolling: also print why, to stderr")
     ap.add_argument("--again", action="store_true", help="rolling: also the failed, flaky and oldest cells when nothing is new")
     a = ap.parse_args()
-    ms = json.load(open(os.path.join(HERE, "machines.json")))["machines"]
+    mj = json.load(open(os.path.join(HERE, "machines.json"))); ms = mj["machines"]
+    LOGIC, LOGIC_ON = set(mj.get("logic", [])), set(mj.get("logic_on", []))
     times = json.load(open(os.path.join(HERE, "timings.json")))["instances"]
     names = scenarios()
     if a.mode == "full":

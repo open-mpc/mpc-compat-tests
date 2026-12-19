@@ -1,5 +1,28 @@
 {
  "firmware_repo": "open-mpc/mpc-firmware",
+ "logic_note": "Scenarios that test the Manager's own logic (catalog, messages, drive handling, the store script's bookkeeping, #104's folder rules) rather than how a firmware installs, loads or starts things. They run only on logic_on, and elsewhere only when named (plan.py --scenarios, run.sh -k). Decided 2026-12-19 to save about 13% of the matrix.",
+ "logic": [
+  "catalog_retry",
+  "drive_name_with_space",
+  "exfat_noexec_drive",
+  "full_disk",
+  "long_press",
+  "r104_app_remove_reinstall",
+  "r104_install_to_card_then_reopen",
+  "r104_no_manifest",
+  "r104_update_after_by_hand",
+  "r104_update_renamed_folder",
+  "r104_update_two_drives",
+  "readonly_addins",
+  "store_dependency",
+  "store_device_limited",
+  "store_list",
+  "store_sync_prune"
+ ],
+ "logic_on": [
+  "mpc-g1-3110",
+  "mpc-g2-3110"
+ ],
  "machines": [
   {
    "instance": "mpc-g1-391",
