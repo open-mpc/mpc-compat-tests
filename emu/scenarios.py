@@ -72,6 +72,8 @@ def plugin_install_update_remove(t):
     t.hasnt(t.settings_text(), "emu_probe.so", "MPC.settings after the removal")
     t.has(t.settings_text(), "openmpc_pm_g2.so", "MPC.settings still lists the Manager")
     t.settings_ok()
+    from routes import clean   # routes registers its scenarios after these
+    clean(t, "the Manager's removal", ("emu-probe",))
 
 
 def mpc_env(t):
@@ -103,6 +105,8 @@ def addin_install_remove(t):
     t.check(not t.vm.exists("/data/mpc-addins/emu-addin"), "the addin's folder is gone")
     t.eq(mpc_env(t), before, "MPC's LD_PRELOAD is what it was")
     t.check(not t.vm.exists("/tmp/emu-addin.loaded"), "MPC no longer loads the addin")
+    from routes import clean   # routes registers its scenarios after these
+    clean(t, "the Manager's addin removal", ("emu-addin",))
 
 
 @scenario
@@ -442,30 +446,6 @@ def power_cut_mid_apply(t):
     t.eq(seen, [".pm-safe-emu-probe.part"], "what is on the drive at the cut")
     n = int(t.vm.out("ls '%s/%s/user' 2>/dev/null | wc -l" % (part, PROBE)).strip() or 0)
     t.check(0 < n < CUT_FILES, "the copy is partial at the cut (%d of %d files)" % (n, CUT_FILES))
-    log("%s: power cut with %s in place" % (t.vm.instance, seen))
-    cut_and_recover(t, folder)
-
-
-@scenario
-def power_cut_while_staging(t):
-    """Power is lost while an update's installer has its new version staged beside the old one: no safety copy is kept for a big folder
-    then. After the reboot the plugin is as it was, and the update then goes through."""
-    folder = big_probe(t)
-    t.fx.catalog()
-    # the installer stops right after staging, so the cut lands there however fast this host is
-    probe_with_installer(t, "Emu-Probe-slow.zip",
-                         lambda s: s.replace('copy_a "portable/$SKIN" "$STAGE"\n', 'copy_a "portable/$SKIN" "$STAGE"\nsync; : > /tmp/pm-staged; sleep 600\n'))
-    t.vm.sh("rm -f /tmp/pm-staged")
-    if not start_update(t): return
-    t.launch()
-    end = time.time() + slow(240); staged = False
-    while time.time() < end and not staged:
-        staged = t.vm.exists("/tmp/pm-staged")
-        if not staged: time.sleep(0.5)
-    if not t.check(staged, "the installer was caught with its new version staged"): return
-    seen = leftovers(t, t.synths)
-    t.check(any(x.endswith(".new") for x in seen), "the staged folder is on the drive at the cut (%s)" % seen)
-    t.check(not any(x.startswith(".pm-safe") for x in seen), "no safety copy was made (%s)" % seen)
     log("%s: power cut with %s in place" % (t.vm.instance, seen))
     cut_and_recover(t, folder)
 

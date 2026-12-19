@@ -13,7 +13,7 @@ from PIL import Image
 import emu, ocr
 from emu import Fail, slow
 from run import scenario
-from routes import guest, wait_mpc, preload, mpc_pid, tail
+from routes import guest, wait_mpc, preload, mpc_pid, tail, clean
 
 DIALOG_TITLE = (180, 190, 1100, 280)     # the title bar of a tall dialog
 MENU_BUTTON = (60, 52)                 # the grid icon at the top left of the touch UI
@@ -88,8 +88,11 @@ def modeslot_app(t):
     still starts, so the web page answers; a clean removal."""
     expect = t.external
     _, pid = install(t, "Plugin-Manager-App", "pmapp")
+    remove_script = t.vm.exists("/data/mpc-addins/pm-app/pm-app-remove.sh")
     log = mpc_log(t)
-    end = time.time() + slow(90)
+    # up to 2.5.3 the app read MPC's program for launchers before it started its daemon, a minute or two on a build the mode slot
+    # refuses the first time (plugin-manager, the launcher check now runs in the background)
+    end = time.time() + slow(180)
     while time.time() < end and not t.vm.out("pidof openmpc-pm-daemon || true").strip(): time.sleep(1)
     t.check(t.vm.out("pidof openmpc-pm-daemon || true").strip(), "pm-app: the app's daemon is running")
     exe = t.vm.out("readlink /proc/$(pidof openmpc-pm-daemon | cut -d' ' -f1)/exe || true").strip()
@@ -113,6 +116,12 @@ def modeslot_app(t):
     t.check(rc == 0 and "Removed" in out, "pm-app: uninstall.sh exit %d: %s" % (rc, tail(out)))
     wait_mpc(t, other_than=pid)
     t.hasnt(preload(t), "modeslot.so", "pm-app: MPC no longer preloads it")
+    if remove_script:   # an app with pm-app-remove.sh (ADDIN_REMOVE, addin-lib 2026-12) also takes away what it made while it ran
+        clean(t, "pm-app: uninstall.sh")
+        left = t.vm.out("ls -d /run/openmpc-pm-app /data/mpc-addins/pm-app '/nvme/MPC Documents/Launchers/OpenMPC Plugin Manager' "
+                        "'/storage/MPC Documents/Launchers/OpenMPC Plugin Manager' 2>/dev/null || true").split("\n")
+        if not t.vm.out("pidof openmpc-pm-daemon || true").strip(): left += t.vm.out("ls -d /run/openmpc-page 2>/dev/null || true").split("\n")
+        t.eq([x for x in left if x.strip()], [], "pm-app: nothing the app made is left")
 
 
 def serve_app(t):

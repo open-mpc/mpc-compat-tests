@@ -121,7 +121,13 @@ def load_attempt(t, pid, secs=90):
 def loads(t, pid):
     """Did MPC (pid) load the effect: its log, the effect's own line, the library mapped in MPC."""
     j = load_attempt(t, pid)
-    mapped = SO in t.vm.out("cat /proc/%s/maps 2>/dev/null || true" % pid)
+    # MPC can open the library to scan it, close it and open it again for the project, so one look at its map may fall in between
+    # (sample_reboot on 1.4, CI 2026-12-18: created and logged, not mapped)
+    end = time.time() + slow(20)
+    while True:
+        mapped = SO in t.vm.out("cat /proc/%s/maps 2>/dev/null || true" % pid)
+        if mapped or time.time() > end: break
+        time.sleep(1)
     # "main <comm> <pid>": the comm is the main thread's name ("MPC Sample" on 1.3, "<MPCSample>" on 1.4), so only the pid counts
     said = any(l.startswith("main ") and l.endswith(" %s" % pid) for l in fxlog(t).splitlines())
     return "Creating VST instance: emu_fx" in j, said, mapped
@@ -321,3 +327,5 @@ def sample_uninstall(t):
     t.eq(in_project(t), 1, "the project still names the removed effect (the uninstaller does not edit projects)")
     sample.main_screen(t.vm); t.shot("after-uninstall")
     t.keep_journal("uninstall")
+    from routes import clean   # routes imports this module
+    clean(t, "uninstall.sh -t")

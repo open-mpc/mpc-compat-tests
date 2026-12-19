@@ -145,6 +145,15 @@ for p in armv7:368a5dd04633a1525b3f146ee1bff883b48062856d2931c3151eb5e47882670e 
     echo "${p#*:}  $az" | sha256sum -c --quiet - || { echo "$n is not the published 2.5.1" >&2; rm -f "$az"; exit 1; }
     cp "$az" "$fx/"
 done
+# the published Plugin Manager zips (routes.py published_manager_*: PM_PUBLISHED_VERSIONS, default 2.3.1 and 2.5.2), as released
+for p in 2.3.1:armv7:0f4d7048c0bae177b08e7555be90f30ef3dac3a0b117988de31aa11bf70aebba 2.3.1:aarch64:a74d58eefbbab8f63b23de5a03172477b9381be7f45269159b3dd0a4648a3fe5 \
+         2.5.2:armv7:9781939a730ef7f89322dcd697fb26b408f4fe9ec49000638c39bcb497065b8f 2.5.2:aarch64:050800478a5deb3f086cbdacedcf0446788ed35580af9e19aeebc36e979535c9; do
+    IFS=: read -r v a sum <<< "$p"
+    n="Plugin-Manager-G2-$v-mpc-$a.zip"; mz="$out/cache/$n"
+    [ -f "$mz" ] || curl -fsSL -o "$mz" "https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-g2-v$v/$n"
+    echo "$sum  $mz" | sha256sum -c --quiet - || { echo "$n is not the published $v" >&2; rm -f "$mz"; exit 1; }
+    cp "$mz" "$fx/"
+done
 # what full_disk fills a drive with (src/fill.c): served beside the zips, not in any catalog
 for arch in armv7 aarch64; do cp "$out/fixture-work/$arch/pm-fill" "$fx/pm-fill-$arch"; done
 git -C "$pm" rev-parse ${ref:-HEAD} > "$fx/commit" 2>/dev/null || true

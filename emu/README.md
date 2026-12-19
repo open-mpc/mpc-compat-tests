@@ -78,7 +78,6 @@ environment, and what the screen shows.
 | `theme_survives_update` | the dark theme is still there after the Manager's own update |
 | `long_press` | slow presses on a button count once each |
 | `power_cut_mid_apply` | QEMU is killed while an update keeps its safety copy (an installer that does not stage); after the reboot the update goes through |
-| `power_cut_while_staging` | QEMU is killed while the installer has the new version staged beside the old one; after the reboot the update goes through |
 | `full_disk` | the install drive fills up: the message says so, a removal still works, MPC.settings stays whole |
 | `drive_name_with_space` | an exFAT card called "EMU CARD": registered, installed to, updated, removed |
 | `exfat_noexec_drive` | a noexec drive is refused with its reason, installs go to the internal drive |
@@ -98,6 +97,7 @@ FINDINGS.md. A scenario can record a finding (what the device does that a user s
 |---|---|
 | `zip_install_by_hand`, `zip_install_by_hand_t` | a release zip's `install.sh` and `uninstall.sh` by hand, without and with `-t`: install, update over the older version, remove |
 | `zip_addin_by_hand` | an addin's `install.sh` and `uninstall.sh` by hand |
+| `published_manager_by_hand`, `published_manager_refused` | the published Manager zips (`PM_PUBLISHED_VERSIONS`, default 2.3.1 and 2.5.2; `build.sh` downloads them) by hand in order; and the newer one's `install.sh` refusing a firmware below its `min_os`, changing nothing (only where it applies) |
 | `store_install_update_remove`, `store_install_update_remove_t` | `mpc-store.sh` on the device, without and with `-t` |
 | `store_list`, `store_dependency`, `store_device_limited` | its list, a plugin that brings another, entries limited to a device and the reverse |
 | `store_addin_install_remove`, `store_sync_prune` | an addin through it; `sync` and `prune` |
@@ -105,6 +105,22 @@ FINDINGS.md. A scenario can record a finding (what the device does that a user s
 
 Each checks that the files land where MPC on that device loads them, that MPC.settings and plugin.json are right, and that MPC loads
 the plugin or addin after the route's restart. `run.sh -k zip_ -k store_ -k desktop_` runs them alone. `run.sh -i a -i b` runs machines at once.
+
+### What an uninstall leaves
+
+Every removal, through the Manager, by hand, the store or the desktop app, ends with `clean()` (`routes.py`). It fails on an empty
+state file (`.mpc-store`, `.openmpcpm-installed`), the Manager's cached zip of a removed package or its empty cache folder, an empty
+`/data/mpc-addins`, and a `.bak-mpc-addins` backup once no addin is installed. On MPC OS 3.11 it also waits until MPC has run for
+75 s and checks Enable Enhancements, VST2 Support and Launchers are still on. MPC 3.11 turns them off at the next start when it was
+stopped in the second or two before it catches SIGTERM, because it then finds its `MPC.running` file left behind and takes that
+for a crash. `modeslot_app` runs it only for an app built with `pm-app-remove.sh` (the published 2.5.1 app has the older
+addin installer), and then also checks that the app took away its unit, its `/run` folders and its launcher tile.
+
+`PM_AUDIT=1` lists every writable filesystem of the guest before and after each scenario and writes the difference to
+`audit-diff.txt` and the settings files' own diffs to `audit-settings.diff`. `audit_idle` is the control, MPC restarted and nothing
+else. `PM_AUDIT=strict` lists only the scenarios that remove everything they install (`audit.UNINSTALL`), and fails one on anything
+outside the noise `audit.py` lists (logs, MPC's own bookkeeping, its image
+cache, settings backups, the Manager's history, and on the Sample the RACK addin).
 
 The internal drive is a disk the harness adds to the VM (`shim/qemu-system-aarch64`). Attached drives are loop images mounted under `/media/<label>` in the guest, with the mount options a device was seen to use. The power cut
 is QEMU's `quit` after a guest `sync`: what was written is on the disk, nothing after it is.

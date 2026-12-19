@@ -22,12 +22,11 @@ it keeps its real restarts, and loads the plugin after the install and after the
 What the emulator does not have that a device has: a Gen1 unit before MPC OS 3.10.1 keeps its internal SD card at /sdcard (rw, exec;
 docs/MPC_OS_REFERENCE.md); the emulator's /sdcard is a folder on the read-only root. The default-target scenarios mount a stand-in
 drive there on those machines (sdcard_standin)."""
-import json, os, shlex, socket, subprocess, tempfile, time, urllib.request, urllib.error
+import io, json, os, re, shlex, socket, subprocess, tempfile, time, urllib.request, urllib.error, zipfile
 import emu, prepare, sample
 import sample_scenarios as ss
 from emu import Fail, log, slow, FIXTURE_ADDR, FIXTURE_PORT
 from run import route
-import run as _run
 
 ADDIN = "/data/mpc-addins/emu-addin"
 STORE = "/tmp/mpc-store.sh"
@@ -230,6 +229,7 @@ def check_removed(t, p, what):
     txt = t.settings_when(lambda x: p.so not in x)
     t.hasnt(txt, p.so, "%s: %s" % (what, os.path.basename(t.settings)))
     t.settings_ok(os.path.basename(t.settings))
+    clean(t, what)
 
 
 def addin_installed(t, what, before):
@@ -255,6 +255,45 @@ def addin_removed(t, what, before):
     t.check("MPC" not in who.split("\n"), "%s: MPC no longer loads the addin (marker: %r)" % (what, who))
     p = wait_mpc(t)
     t.hasnt(t.vm.out("cat /proc/%s/maps 2>/dev/null || true" % p) if p else "", "emu_addin.so", "%s: the running MPC's memory" % what)
+    clean(t, what)
+
+
+# What no removal may leave, whichever way it went (FINDINGS.md, uninstall audit 2026-12-18). The full listing is PM_AUDIT=strict.
+CLEAN = r"""
+for d in /data /storage /nvme /media/*; do
+    [ -d "$d" ] || continue
+    find "$d" -xdev -maxdepth 3 \( -name .mpc-store -o -name .openmpcpm-installed \) -size 0 2>/dev/null | sed 's/^/an empty state file: /'
+    c="$d/.openmpcpm-cache"
+    if [ -d "$c" ] && [ -z "$(ls -A "$c/pkg" 2>/dev/null)" ] && [ -z "$(ls "$c" | grep '\.zip$')" ]; then echo "an empty cache folder: $c"; fi
+    for id in %s; do ls "$c/$id"-*.zip 2>/dev/null | sed 's/^/the cached zip of a removed package: /'; done
+    a="$d/mpc-addins"
+    if [ -d "$a" ] && [ -z "$(ls -A "$a")" ]; then echo "an empty folder: $a"; fi
+done
+if [ -z "$(ls -d /data/mpc-addins/*/ 2>/dev/null)" ]; then
+    find /etc /data/system -xdev -name '*.bak-mpc-addins' 2>/dev/null | sed 's/^/a backup the addin installer no longer needs: /'
+fi
+"""
+
+
+def mpc_age(t):
+    """Seconds since MPC's service last started (a large number when that cannot be read)."""
+    out = t.vm.out("s=$(systemctl show -p ActiveEnterTimestampMonotonic --value acvs 2>/dev/null); echo ${s:-0} $(cut -d' ' -f1 /proc/uptime)").split()
+    try: return float(out[1]) - int(out[0]) / 1e6 if int(out[0]) else 1e9
+    except (IndexError, ValueError): return 1e9
+
+
+def clean(t, what, removed=()):
+    """Nothing an uninstall should take away is left (empty state files and folders, cached zips, backups only an addin needed), and
+    MPC OS 3.11 kept Enhancements on. It turns them off at a start after MPC was stopped before it could quit cleanly, and writes that
+    to its settings within a minute or so of that start, so on 3.11 this waits until MPC has run that long."""
+    out = t.vm.out(CLEAN % " ".join(removed))
+    t.eq([x for x in out.split("\n") if x.strip()], [], "%s: nothing left behind" % what)
+    if "Enhancements.Launchers" in t.settings_text():
+        wait = slow(75) - mpc_age(t)
+        if wait > 0: time.sleep(wait)
+        txt = t.settings_text()
+        for k in ("Enabled", "VST2Support", "Launchers"):
+            t.hasnt(txt, '"Enhancements.%s" val="0"' % k, "%s: Enhancements.%s is still on" % (what, k))
 
 
 # ---- route 1: a release zip's own install.sh and uninstall.sh, by hand -----------------------------------------------------------
@@ -325,21 +364,48 @@ def zip_addin_by_hand(t):
         addin_removed(t, "addin uninstall.sh" + (" -t" if tf else ""), before)
 
 
+def published(t, versions):
+    """The published Plugin Manager zips for PM_PUBLISHED_VERSIONS (or versions) from PM_PUBLISHED_DIR (default: the fixture's folder, where
+    build.sh puts them), each served by the fixture. [(version, the MPC OS it needs or "")], or None after a failed check."""
+    src = os.environ.get("PM_PUBLISHED_DIR") or t.fx.src
+    got = []
+    for ver in os.environ.get("PM_PUBLISHED_VERSIONS", versions).split():
+        fn = "Plugin-Manager-G2-%s-mpc-%s.zip" % (ver, t.arch)
+        try: data = open(os.path.join(src, fn), "rb").read()
+        except OSError as e: t.check(False, "%s: %s (emu/build.sh downloads the published zips)" % (fn, e)); return None
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            man = z.read(min((n for n in z.namelist() if n.endswith("/mpc-plugin.json")), key=len)).decode()
+        t.fx.put(fn, data)
+        got.append((ver, (re.search(r'"min_os": *"([^"]*)"', man) or [None, ""])[1]))
+    return got
+
+
+def accepts(t, min_os):
+    """Does this machine's firmware meet a Manager's min_os (what its install.sh checks)? A firmware that cannot be told: yes."""
+    v = lambda s: tuple(int(x) for x in re.findall(r"\d+", s))
+    return not min_os or not t.firmware or v(t.firmware) >= v(min_os)
+
+
 @route
 def published_manager_by_hand(t):
-    """The PUBLISHED Plugin Manager zips on this firmware (PM_PUBLISHED_DIR holds Plugin-Manager-G2-<v>-mpc-<arch>.zip; PM_PUBLISHED_VERSIONS,
-    default "2.3.1 2.5.0"): each one's install.sh run by hand in order, so the later ones go over the earlier, as the Manager's own update
-    does. After each: MPC restarted, the folder's manifest has the version, MPC.settings lists the Manager once, and the Manager's screen opens.
-    Made to find out whether a release still works on an older firmware (the MPC OS 3.9.1 freeze)."""
-    src = os.environ.get("PM_PUBLISHED_DIR", "")
-    if not src: t.check(False, "PM_PUBLISHED_DIR is not set"); return
-    for ver in os.environ.get("PM_PUBLISHED_VERSIONS", "2.3.1 2.5.0").split():
-        fn = "Plugin-Manager-G2-%s-mpc-%s.zip" % (ver, t.arch)
-        try: t.fx.put(fn, open(os.path.join(src, fn), "rb").read())
-        except OSError as e: t.check(False, "%s: %s" % (fn, e)); return
+    """The PUBLISHED Plugin Manager zips (PM_PUBLISHED_VERSIONS, default "2.3.1 2.5.2") installed by hand in order, each over the one before,
+    as the Manager's own update does; a version whose min_os this firmware is below is left out (published_manager_refused covers that).
+    After each: MPC restarted, the folder's manifest has the version, MPC.settings lists the Manager once, and the Manager's screen
+    opens. Not on the MPC Sample, which has no Manager."""
+    if t.sample: return
+    got = published(t, "2.3.1 2.5.2")
+    if got is None: return
+    for ver, min_os in got:
+        if not accepts(t, min_os):
+            log("%s: Manager %s needs MPC OS %s, this is %s: left out" % (t.vm.instance, ver, min_os, t.firmware)); continue
+        # MPC keeps each skin image it draws in /var/volatile, a RAM disk only a reboot or the Manager's apply empties. Two Manager screens
+        # are about 450 MB of it, enough for a Low Memory dialog on a 2 GB Gen1, so it is emptied here as the Manager would, with MPC stopped
+        t.vm.sh("systemctl stop acvs && rm -f /var/volatile/tmp/filmstrips/temp_*.img; systemctl start acvs", timeout=int(slow(120)))
+        if not wait_mpc(t): return
         real_mpc(t); pid = mpc_pid(t)
         d = ss.unpack(t, "Plugin-Manager-G2-%s" % ver, t.arch)
         rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + ver, 900)
+        t.vm.sh("rm -rf %s" % shlex.quote(d))       # /tmp is in RAM, and an unpacked Manager is about 125 MB of it
         if not t.check(rc == 0 and "Done." in out, "Manager %s install.sh: exit %d: %s" % (ver, rc, tail(out))): return
         wait_mpc(t, other_than=pid, secs=300)
         man = t.vm.out("cat '%s'/*Plugin\\ Manager*/mpc-plugin.json 2>/dev/null || true" % t.synths)
@@ -354,36 +420,32 @@ def published_manager_by_hand(t):
 
 @route
 def published_manager_refused(t):
-    """A Manager that refuses this firmware (the MPC OS 3.9.1 freeze): PM_PUBLISHED_DIR holds the zips; the first of PM_PUBLISHED_VERSIONS
-    (default "2.3.1 2.5.2") installs, then the second's install.sh must fail with "needs MPC OS" and change nothing: the folder's manifest
-    still has the first version, MPC.settings lists the Manager once, and MPC was not restarted."""
-    src = os.environ.get("PM_PUBLISHED_DIR", "")
-    if not src: t.check(False, "PM_PUBLISHED_DIR is not set"); return
-    old, new = (os.environ.get("PM_PUBLISHED_VERSIONS", "2.3.1 2.5.2").split() + ["", ""])[:2]
-    for ver in (old, new):
-        fn = "Plugin-Manager-G2-%s-mpc-%s.zip" % (ver, t.arch)
-        try: t.fx.put(fn, open(os.path.join(src, fn), "rb").read())
-        except OSError as e: t.check(False, "%s: %s" % (fn, e)); return
+    """A published Manager whose min_os this firmware is below (the MPC OS 3.9.1 freeze): the first of PM_PUBLISHED_VERSIONS (default
+    "2.3.1 2.5.2") installs, then the second's install.sh must fail with "needs MPC OS" and change nothing: the folder's manifest still
+    has the first version, MPC.settings lists the Manager once, and MPC was not restarted. Where the firmware meets the second's min_os
+    there is no refusal to see, and nothing is run; nor on the MPC Sample."""
+    if t.sample: return
+    got = published(t, "2.3.1 2.5.2")
+    if got is None: return
+    if not t.check(len(got) >= 2, "PM_PUBLISHED_VERSIONS names two versions"): return
+    (old, _), (new, min_os) = got[:2]
+    if accepts(t, min_os):
+        log("%s: Manager %s accepts MPC OS %s: no refusal to check" % (t.vm.instance, new, t.firmware)); return
     real_mpc(t); pid = mpc_pid(t)
     d = ss.unpack(t, "Plugin-Manager-G2-%s" % old, t.arch)
     rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + old, 900)
+    t.vm.sh("rm -rf %s" % shlex.quote(d))           # /tmp is in RAM
     if not t.check(rc == 0 and "Done." in out, "Manager %s install.sh: exit %d: %s" % (old, rc, tail(out))): return
     wait_mpc(t, other_than=pid, secs=300)
     pid = mpc_pid(t)
     d = ss.unpack(t, "Plugin-Manager-G2-%s" % new, t.arch)
     rc, out = guest(t, "cd %s && sh install.sh -y -t %s" % (d, shlex.quote(t.synths)), "install-" + new, 900)
+    t.vm.sh("rm -rf %s" % shlex.quote(d))
     t.check(rc != 0 and "needs MPC OS" in out, "Manager %s install.sh refuses: exit %d: %s" % (new, rc, tail(out)))
     man = t.vm.out("cat '%s'/*Plugin\\ Manager*/mpc-plugin.json 2>/dev/null || true" % t.synths)
     t.has(man, '"version": "%s"' % old, "after the refusal the folder's manifest still has %s" % old)
     t.eq(t.settings_text().count("openmpc_pm_g2.so"), 1, "after the refusal MPC.settings lists the Manager once")
     t.eq(mpc_pid(t), pid, "after the refusal MPC was not restarted")
-
-
-# These two need the published zips on disk (PM_PUBLISHED_DIR), so they are by hand only: without it they are not scenarios at all
-# (the nightly runs every scenario, and "PM_PUBLISHED_DIR is not set" failed them on every machine). With it, -k names one.
-if not os.environ.get("PM_PUBLISHED_DIR"):
-    for _f in (published_manager_by_hand, published_manager_refused):
-        _run.SCENARIOS.remove(_f); _run.SAMPLE_SCENARIOS.remove(_f)
 
 
 # ---- route 2: tools/mpc-store.sh on the device -------------------------------------------------------------------------------------
@@ -485,6 +547,7 @@ def store_dependency(t):
     asked_restart(t, "remove both")
     t.eq(found(t, "acme - VST - Emu Probe") + found(t, "acme - VST - Emu Probe Out"), [], "folders left after removing both")
     t.settings_ok(os.path.basename(t.settings))
+    clean(t, "remove both")
 
 
 @route
