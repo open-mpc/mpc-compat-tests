@@ -36,9 +36,10 @@ def probe_state(t, st, what):
 
 def copies(t):
     """Every Emu Probe folder on the machine: its path and the version in its manifest."""
+    # one line per folder, not per path: on Gen1 /storage is also mounted at /media/acvs-content
     out = t.vm.out("find /nvme /storage /media /sdcard /data -name emu_probe.so 2>/dev/null | while read -r f; do d=${f%/*}; "
-                   "echo \"$d|$(grep -o '\"version\": \"[^\"]*' \"$d/mpc-plugin.json\" 2>/dev/null | cut -d'\"' -f4)\"; done | sort -u")
-    return [l for l in out.splitlines() if l.strip()]
+                   "echo \"$(stat -c '%d:%i' \"$d\")|$d|$(grep -o '\"version\": \"[^\"]*' \"$d/mpc-plugin.json\" 2>/dev/null | cut -d'\"' -f4)\"; done | sort -u -t'|' -k1,1")
+    return [l.split("|", 1)[1] for l in out.splitlines() if l.strip()]
 
 
 def update_and_check(t, what):
@@ -78,6 +79,9 @@ def r104_update_renamed_folder(t):
     st = restart(t)
     t.eq(probe_state(t, st, "renamed by hand"), ("1.0.0", "update"), "a renamed folder counts as installed, with its update")
     update_and_check(t, "renamed folder")
+    c = copies(t)
+    t.eq(len(c), 1, "one copy of the plugin after the update, the renamed folder taken over: %s" % c)
+    t.check(not t.vm.exists(t.synths + "/Emu Probe"), "the renamed folder is gone")
 
 
 @scenario
@@ -144,6 +148,11 @@ def r104_app_remove_reinstall(t):
     t.eq(res.get("pm-app"), ("ok", "install %s" % ver), "result of the first install")
     app_checks(t, "first install")
     st = t.reopen()
+    # once the app is in, its own daemon answers the web API; this scenario can drive it only when that daemon reads the fixture catalog
+    # (an app built with the fixture's CATALOG_URL), not the published app, which looks for the live site
+    if not t.plugin("emu-probe", st):
+        log("    the app's daemon does not read the fixture catalog (a published or release build): removal and reinstall not driven")
+        return
     t.eq(t.plugin("pm-app", st).get("installed"), ver, "the Manager sees the app")
     t.queue("pm-app", "remove")
     res, lg = t.apply()
