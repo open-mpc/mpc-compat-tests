@@ -1,6 +1,6 @@
 """Find text on an MPC screenshot. The screens are a few flat colours with one clean typeface, so tesseract reads them well once the
 picture is enlarged; each word comes back with its box, and neighbouring words on a line are joined so "Plugin Manager" can be asked for."""
-import csv, io, re, subprocess
+import csv, hashlib, io, os, re, subprocess
 from PIL import Image, ImageOps
 
 SCALE = 2
@@ -11,20 +11,39 @@ SCALE = 2
 REGIONS = ((0, 0, 1280, 800), (0, 738, 1280, 800), (15, 112, 700, 168))
 
 
+_CACHE = {}                 # the words of the last few captures, by their pixels: a screen read twice is read once
+
+
+def _tesseract(png_bytes):
+    # one thread each: six of these run at once, and with jobs.py several emulators' worth of them
+    return subprocess.run(["tesseract", "-", "-", "--psm", "11", "tsv"], input=png_bytes, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env=dict(os.environ, OMP_THREAD_LIMIT="1")).stdout.decode("utf-8", "replace")
+
+
 def words(png):
-    """[(text, x, y, w, h, line key)] in screen pixels."""
+    """[(text, x, y, w, h, line key)] in screen pixels. The six readings (three regions, each as it is and inverted) are independent
+    tesseract runs, so they run side by side; what comes back is the same, in the same order."""
+    from concurrent.futures import ThreadPoolExecutor
     full = Image.open(png).convert("L")
-    out = []
+    key = hashlib.sha1(full.tobytes()).hexdigest()
+    if key in _CACHE: return list(_CACHE[key])
+    jobs = []
     for ri, box in enumerate(REGIONS):
         im = full.crop(box); im = im.resize((im.width * SCALE, im.height * SCALE), Image.LANCZOS)
         for vi, variant in enumerate((im, ImageOps.invert(im))):     # light-on-dark and dark-on-light text are both on these screens
             buf = io.BytesIO(); variant.save(buf, "PNG")
-            tsv = subprocess.run(["tesseract", "-", "-", "--psm", "11", "tsv"], input=buf.getvalue(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.decode("utf-8", "replace")
+            jobs.append((ri, vi, box, buf.getvalue()))
+    with ThreadPoolExecutor(len(jobs)) as ex:
+        tsvs = list(ex.map(lambda j: _tesseract(j[3]), jobs))
+    out = []
+    for (ri, vi, box, _), tsv in zip(jobs, tsvs):
             for r in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
                 t = (r.get("text") or "").strip()
                 if not t or float(r.get("conf") or -1) < 30: continue
                 out.append((t, box[0] + int(r["left"]) // SCALE, box[1] + int(r["top"]) // SCALE, int(r["width"]) // SCALE, int(r["height"]) // SCALE,
                             (ri, vi, r["block_num"], r["par_num"], r["line_num"])))
+    if len(_CACHE) > 8: _CACHE.clear()
+    _CACHE[key] = list(out)
     return out
 
 

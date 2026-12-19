@@ -43,6 +43,22 @@ class Fail(Exception):
     pass
 
 
+# Where a scenario's time goes, for the summary (run.py resets it per scenario). Steps (restore, apply, reopen) are timed with
+# phase(); ssh, vnc and ocr add up their own calls, which happen inside the steps, so the two groups overlap.
+PHASES = {}
+
+
+def spent(name, secs, n=1):
+    s, c = PHASES.get(name, (0.0, 0))
+    PHASES[name] = (s + secs, c + n)
+
+
+class phase:
+    def __init__(self, name): self.name = name
+    def __enter__(self): self.t = time.time(); return self
+    def __exit__(self, *a): spent(self.name, time.time() - self.t)
+
+
 def instance_env(name):
     env = {}
     for line in open(os.path.join(QENGINE, "build", "instances", name, "instance.env")):
@@ -295,11 +311,14 @@ class VM:
         """Run a shell command in the guest: (exit status, output). check=True raises on a non-zero status. The default timeout is
         120 s times PM_EMU_TIMESCALE: on a hosted runner a guest just booted can take over 120 s to grep the MPC binary."""
         if timeout is None: timeout = int(slow(120))
+        t0 = time.time()
         try:
             r = subprocess.run(self._ssh() + [cmd], capture_output=True, timeout=timeout, input=input)
         except subprocess.TimeoutExpired:
+            spent("ssh", time.time() - t0)
             if check: raise Fail("guest command timed out after %ds: %s" % (timeout, cmd))
             return 124, ""
+        spent("ssh", time.time() - t0)
         out = (r.stdout + r.stderr).decode("utf-8", "replace")
         if check and r.returncode:
             raise Fail("guest command failed (%d): %s\n%s" % (r.returncode, cmd, out[-2000:]))
@@ -334,8 +353,25 @@ class VM:
         return self.vnc
 
     def shot(self, path=None):
-        """The screen as a PIL image (saved to path when given)."""
-        c = self._vnc()
+        """The screen as a PIL image (saved to path when given). From QEMU's own screendump: the same picture VNC sends, in a twelfth
+        of the time (0.05 s against 0.56 s for a 1280x800 screen), which matters because settle() and press() take them in a loop.
+        VNC stays for touches, and is the fallback if the monitor does not answer."""
+        t0 = time.time()
+        try:
+            from PIL import Image
+            dump = os.path.join("/dev/shm" if os.path.isdir("/dev/shm") else self.dir, "pm-emu-%s-%d.ppm" % (self.instance, os.getpid()))
+            if os.path.exists(dump): os.remove(dump)
+            self.mon("screendump %s" % dump, timeout=30)
+            img = Image.open(dump); img.load(); img = img.convert("RGB")
+            spent("screen", time.time() - t0)
+            if path:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                img.save(path)
+            return img
+        except Exception as e:
+            if not getattr(self, "_dump_failed", False): log("%s/%s: screendump failed (%s), using VNC" % (self.instance, self.stage, e))
+            self._dump_failed = True
+        c = self._vnc(); t0 = time.time()
         try: c.refreshScreen()
         except TimeoutError:                # a slow host (a 2-core CI runner) can miss the 30 s: connect again, once
             log("%s/%s: VNC timed out, reconnecting" % (self.instance, self.stage))
@@ -343,6 +379,7 @@ class VM:
             except Exception: pass
             self.vnc = None; c = self._vnc(); c.refreshScreen()
         img = c.screen.convert("RGB")
+        spent("screen", time.time() - t0)
         if path:
             os.makedirs(os.path.dirname(path), exist_ok=True)
             img.save(path)
@@ -414,7 +451,9 @@ class VM:
         if img is None: img = self.shot(path)
         else: img.save(path)
         self.last_shot = img
+        t0 = time.time()
         self._words = ocr.words(path)
+        spent("ocr", time.time() - t0)
         return self._words
 
     def find(self, text, fresh=True):

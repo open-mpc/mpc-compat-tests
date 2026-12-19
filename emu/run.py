@@ -73,6 +73,9 @@ class T:
         return {}
 
     def refresh(self):
+        with emu.phase('refresh'): return self._refresh()
+
+    def _refresh(self):
         """Fetch the catalog again and wait for it."""
         self.vm.api("refresh", post=True)
         time.sleep(1)
@@ -94,6 +97,9 @@ class T:
         self.vm.api("queue?id=%s&do=%s" % (pid, do), post=True)
 
     def prepare(self, secs=240):
+        with emu.phase('apply.prepare'): return self._prepare(secs=secs)
+
+    def _prepare(self, secs=240):
         """The first APPLY: download and unpack. Returns the state once it is ready (ready=1) or has failed (failed=1). MPC does not
         restart during this step: if its process goes, the scenario fails there and says so, instead of polling a dead port."""
         pid = self.vm.out("pidof MPC || true").split()[:1]
@@ -113,6 +119,9 @@ class T:
         return self.state(secs=secs, until=lambda s: not s.get("busy") and (s.get("ready") or s.get("failed")), why="APPLY prepared", gone=gone)
 
     def launch(self):
+        with emu.phase('apply.launch'): return self._launch()
+
+    def _launch(self):
         """The second APPLY (the restart prompt's GO): MPC stops, the changes are made, MPC starts again."""
         self.vm.sh("rm -f %s/result" % PM)
         self.log_before = self.vm.read(PM + "/apply.log")   # apply.log is appended to: wait_done looks only at what this apply adds
@@ -134,6 +143,9 @@ class T:
                       self.vm.read(PM + "/manager.log")[-300:]))
 
     def wait_done(self, secs=420):
+        with emu.phase('apply.wait'): return self._wait_done(secs=secs)
+
+    def _wait_done(self, secs=420):
         """Wait for the apply script to finish and MPC to be running again; returns (result lines, apply.log)."""
         end = time.time() + emu.slow(secs)
         while time.time() < end:
@@ -162,6 +174,9 @@ class T:
         return out
 
     def reopen(self):
+        with emu.phase('reopen'): return self._reopen()
+
+    def _reopen(self):
         """After MPC restarted: a new project with the Manager on a track again."""
         prepare.open_manager(self.vm, keep=self.out)
         return self.state(secs=90, until=lambda s: s.get("loaded") == 1 and not s.get("busy"), why="the Manager loaded its catalog")
@@ -175,6 +190,9 @@ class T:
                 open(os.path.join(self.out, "%d-%s" % (k + 1, n)), "w").write(txt)
 
     def save_journal(self, name):
+        with emu.phase('journal'): return self._save_journal(name=name)
+
+    def _save_journal(self, name):
         """What the guest logged about MPC and the apply, and any crash report, for a failure that needs explaining."""
         cmd = ("journalctl --no-pager -b -o short-monotonic -n 600 -u acvs -u ac50 -u 'openmpcpm-apply-*' 2>&1; echo '--- kernel'; "
                "journalctl --no-pager -b -k -o short-monotonic -n 60 2>&1; echo '--- crash reports'; "
@@ -302,20 +320,21 @@ def run_attempt(instance, label, sc, info, fx, snapshot, tclass, logs):
     shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     vm = None
     t0 = time.time(); t = None; restores = 1
+    emu.PHASES.clear()
     try:
         fx.catalog()
-        vm, restores = restored(instance, label, snapshot, info, os.path.join(HERE, "results", instance, label, "restore-kills",
+        with emu.phase("restore"): vm, restores = restored(instance, label, snapshot, info, os.path.join(HERE, "results", instance, label, "restore-kills",
                                                                          "%s-%s" % (sc.__name__, time.strftime("%H%M%S"))))
         if info.get("arch") != "aarch64": prepare.start_sampler(vm)
         t = tclass(vm, fx, info, out)
         mode = os.environ.get("PM_AUDIT")
-        audit_before = audit.snapshot(vm) if mode and (mode != "strict" or sc.__name__ in audit.UNINSTALL) else None
+        with emu.phase("audit"): audit_before = audit.snapshot(vm) if mode and (mode != "strict" or sc.__name__ in audit.UNINSTALL) else None
         try:
             sc(t)
         finally:
             if audit_before is not None and vm.proc and vm.proc.poll() is None:
                 try:
-                    after = audit.snapshot(vm)
+                    with emu.phase("audit"): after = audit.snapshot(vm)
                     log("%s %s: audit +%d -%d ~%d" % ((instance, sc.__name__) + audit.write(out, audit_before, after)))
                     if os.environ.get("PM_AUDIT") == "strict":
                         import sample
@@ -328,6 +347,7 @@ def run_attempt(instance, label, sc, info, fx, snapshot, tclass, logs):
         problems = (t.problems if t else []) + ["stopped: %s" % e]
     except Exception:
         problems = (t.problems if t else []) + ["harness error: %s" % traceback.format_exc()[-800:]]
+    tc = time.time()
     try:
         if vm and vm.proc and vm.proc.poll() is None:
             if problems and t: t.save_journal("end")
@@ -338,11 +358,15 @@ def run_attempt(instance, label, sc, info, fx, snapshot, tclass, logs):
     except Exception:
         pass
     if vm: vm.kill()                        # no sync: the next scenario starts from the snapshot, and this guest's disk state is dropped
+    emu.spent("collect", time.time() - tc)
     secs = int(time.time() - t0)
+    phases = {k: [round(v[0], 1), v[1]] for k, v in sorted(emu.PHASES.items(), key=lambda kv: -kv[1][0])}
     findings = t.findings if t else []
     log("%s %-28s %s (%ds)%s%s" % (instance, sc.__name__, "ok" if not problems else "FAILED", secs, "".join("\n      - " + p for p in problems),
                                   "".join("\n      * " + f for f in findings)))
     r = {"scenario": sc.__name__, "ok": not problems, "seconds": secs, "problems": problems, "doc": (sc.__doc__ or "").strip().split("\n")[0]}
+    r["phases"] = phases                    # seconds and calls per step (emu.PHASES); ssh, screen and ocr overlap the steps
+    log("%s %s: time %s" % (instance, sc.__name__, " ".join("%s=%ds/%d" % (k, v[0], v[1]) for k, v in phases.items())))
     if restores > 1: r["restores"] = restores
     if findings: r["findings"] = findings
     return r

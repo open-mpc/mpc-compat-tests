@@ -54,11 +54,13 @@ def mpc_pid(t):
 
 def wait_mpc(t, other_than="", secs=180):
     """MPC (MPC Sample) running, a new process when other_than is given; its pid, or "" (a failed check) when it is not."""
+    import emu
     end = time.time() + slow(secs)
-    while time.time() < end:
-        p = mpc_pid(t)
-        if p and p != other_than: return p
-        time.sleep(0.5)
+    with emu.phase("mpc.wait"):
+        while time.time() < end:
+            p = mpc_pid(t)
+            if p and p != other_than: return p
+            time.sleep(0.5)
     t.check(False, "MPC is running%s" % (" again" if other_than else ""))
     return ""
 

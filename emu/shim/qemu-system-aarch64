@@ -4,6 +4,9 @@
 #   - every raw drive becomes a qcow2 overlay in $PM_OVERLAY_DIR backed by that image (made on first use);
 #   - $PM_NETDEV_EXTRA is added to the user network (restrict=on, the fixture's guestfwd);
 #   - $PM_QEMU_APPEND is added at the end (-loadvm <tag>).
+#   - a Gen2 guest's "-cpu max" loses pointer authentication (pauth=off). The RK3588's cores do not have it, and QEMU's software QARMA5
+#     made the kernel and MPC about a third slower (an MPC restart to its first screen: 13-15 s with it, 9-10 s without; gzip 91 s
+#     against 64 s). $PM_QEMU_CPU, when set, is used as it is.
 real="${PM_QEMU_REAL:-/usr/bin/qemu-system-aarch64}"
 case " $* " in *" -kernel "*) ;; *) exec "$real" "$@" ;; esac
 [ -n "${PM_OVERLAY_DIR:-}" ] || exec "$real" "$@"
@@ -19,6 +22,10 @@ while [ $# -gt 0 ]; do
             a="if=none,file=$o,format=qcow2,id=$id" ;;
         user,id=net0,*) a="$a${PM_NETDEV_EXTRA:-}" ;;
     esac
+    if [ "${prev:-}" = -cpu ]; then
+        if [ -n "${PM_QEMU_CPU:-}" ]; then a=$PM_QEMU_CPU; elif [ "$a" = max ]; then a=max,pauth=off; fi
+    fi
+    prev=$a
     args+=("$a")
 done
 # The user drive: a disk of its own for the stand-in of the internal NVMe partition. It has to be a real block device: MPC asks its
