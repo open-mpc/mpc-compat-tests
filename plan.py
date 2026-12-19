@@ -42,7 +42,7 @@ def full(ms, names, times, pick, ks, suite="smoke"):
             raise SystemExit("%s: smoke names a scenario it does not have" % m["instance"])
     inc = []
     for m in ms:
-        if pick and m["instance"] not in pick: continue
+        if pick and m["instance"] not in pick or not pick and m.get("retired"): continue     # a retired machine runs only when named
         own = names[m.get("kind", "manager")]
         todo = (own if m.get("smoke") == "all" else m.get("smoke", [])) if smoke else [s for s in ks if s in own] if ks else own
         if not todo: continue
@@ -112,7 +112,7 @@ if __name__ == "__main__":
         inc = full(ms, names, times, a.machines.split(), a.scenarios.split(), a.suite)
     else:
         pick = a.machines.split()
-        inc, cells = rolling([m for m in ms if not pick or m["instance"] in pick], names, times, L.load(a.ledger),
+        inc, cells = rolling([m for m in ms if m["instance"] in pick or not pick and not m.get("retired")], names, times, L.load(a.ledger),
                              {"pm": a.pm, "mpc_vst": a.mpc_vst}, a.jobs, a.budget, a.again)
         if a.explain:
             import sys

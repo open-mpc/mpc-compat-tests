@@ -3,13 +3,13 @@
 #   emu/run.sh [--tier quick|changed|full] [--since REF] [--cap N] [--jobs N] [-i INSTANCE]... [--label BUILD] [-k NAME]... [--prepare] [--list] [--plan]
 # --tier quick    a few scenarios on one Gen1 and one Gen2       --tier full     every scenario on all nine machines
 # --tier changed  what the files changed since --since (default origin/main) need; the full matrix when that cannot be told
-# No tier: every scenario on mpc-g1-391 and mpc-g2-3100. -i and -k override a tier's machines and scenarios.
+# No tier: every scenario on mpc-g1-3101 and mpc-g2-3100. -i and -k override a tier's machines and scenarios.
 # --cap N: emulators at once across all machines (jobs.py; default from the cores and memory, about 10 on 32 cores; or PM_EMU_CAP).
 # --jobs N: at most N of them on one machine. --plan: the order and the estimated time, booting nothing. CI has shards: one at a time.
 # See emu/README.md for the setup.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-ALL=(mpc-g2-3110 mpc-g1-3110 mpc-g2-3101 mpc-g2-3100 mpc-g1-3101 mpc-x-391 mpc-g1-391 mpc-sample-130 mpc-sample-140)
+ALL=(mpc-g2-3110 mpc-g1-3110 mpc-g2-3101 mpc-g2-3100 mpc-g1-3101 mpc-sample-130 mpc-sample-140)   # MPC OS 3.9.1 retired: -i mpc-g1-391, -i mpc-x-391
 QUICK=(fresh_install plugin_install_update_remove self_update catalog_retry)
 inst=(); rest=(); tier=; since=origin/main; jobs="${PM_EMU_JOBS:-}"; cap=; keys=0; dry=0; plan=0
 while [ $# -gt 0 ]; do case "$1" in
@@ -38,7 +38,7 @@ case "$tier" in
         if [ $keys = 0 ]; then for k in $(sed -n 's/^scenarios *//p' <<< "$plan"); do rest+=(-k "$k"); done; fi ;;
     *) echo "--tier: quick, changed or full" >&2; exit 2 ;;
 esac
-[ ${#inst[@]} -gt 0 ] || inst=(mpc-g1-391 mpc-g2-3100)
+[ ${#inst[@]} -gt 0 ] || inst=(mpc-g1-3101 mpc-g2-3100)
 [ -z "$tier" ] || echo "tier $tier: ${inst[*]}"
 # 32-bit MPC OS 3.11 boots so slowly under emulation that systemd's 90 s device timeout drops it to emergency mode
 case " ${inst[*]} " in *" mpc-g1-3110 "*) export KERNEL_EXTRA_ARGS="${KERNEL_EXTRA_ARGS:-systemd.default_device_timeout_sec=900 systemd.default_timeout_start_sec=900}" ;; esac

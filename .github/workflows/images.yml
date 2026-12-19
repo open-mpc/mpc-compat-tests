@@ -55,7 +55,7 @@ jobs:
           pick = os.environ["PICK"].split()
           unknown = set(pick) - {m["instance"] for m in ms}
           if unknown: raise SystemExit("not in machines.json: %s" % " ".join(sorted(unknown)))
-          print("matrix=" + json.dumps({"include": [m for m in ms if not pick or m["instance"] in pick]}))
+          print("matrix=" + json.dumps({"include": [m for m in ms if m["instance"] in pick or not pick and not m.get("retired")]}))
           PY
 
   host:

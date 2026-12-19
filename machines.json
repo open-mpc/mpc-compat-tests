@@ -6,14 +6,16 @@
    "code": "ACVA",
    "image": "MPC-3.9.1-Gen1-update.img",
    "sha256": "4c0f7797a006313fad206f9513eca8b3823e834c9e0941a6b5f088386cb835d6",
-   "shards": 4
+   "shards": 4,
+   "retired": "2026-12-19: MPC OS 3.9.1 is too old to keep in the rotation. Run it by naming it (plan.py --machines, run.sh -i)."
   },
   {
    "instance": "mpc-x-391",
    "code": "ACV5",
    "image": "MPC-3.9.1-Gen1-update.img",
    "sha256": "4c0f7797a006313fad206f9513eca8b3823e834c9e0941a6b5f088386cb835d6",
-   "shards": 4
+   "shards": 4,
+   "retired": "2026-12-19: MPC OS 3.9.1 is too old to keep in the rotation. Run it by naming it (plan.py --machines, run.sh -i)."
   },
   {
    "instance": "mpc-g2-3100",
