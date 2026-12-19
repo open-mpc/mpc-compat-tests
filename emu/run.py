@@ -457,7 +457,7 @@ def main():
     ap.add_argument("--only", metavar="NAME", help="with --worker: the scenario")
     ap.add_argument("--merge", metavar="ROOT", help="write summary.json from the workers' results in ROOT (jobs.py)")
     a = ap.parse_args()
-    import run, scenarios, sample, sample_scenarios, routes, modeslot   # noqa: they register with the module named run, which is not this one when run as a script
+    import run, scenarios, sample, sample_scenarios, routes, modeslot, repro104   # noqa: they register with the module named run, which is not this one when run as a script
     if os.environ.get("PM_AUDIT"): import audit_idle   # noqa: the audit's control scenario
     kind = "sample" if sample.is_sample(a.instance) else "manager"
     SCENARIOS[:] = run.SAMPLE_SCENARIOS if kind == "sample" else run.SCENARIOS
