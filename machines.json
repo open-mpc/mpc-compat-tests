@@ -25,8 +25,8 @@
    "shards": 2
   },
   {
-   "instance": "mpc-g1-3101",
-   "code": "ACVA",
+   "instance": "mpc-x-3101",
+   "code": "ACV5",
    "image": "MPC-3.10.1-Gen1-update.img",
    "sha256": "1df320c8b4f8a5ce4f212a6b89d6009bed3e794278a0ecb0ed609a5f0bf55364",
    "shards": 4,

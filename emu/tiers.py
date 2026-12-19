@@ -6,8 +6,8 @@ import argparse, ast, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMPAT = os.path.dirname(HERE)
 PM = os.environ.get("PM") or os.path.join(os.path.dirname(COMPAT), "plugin-manager")
-FULL = ["mpc-g2-3110", "mpc-g1-3110", "mpc-g2-3101", "mpc-g2-3100", "mpc-g1-3101", "mpc-sample-130", "mpc-sample-140"]   # retired: mpc-g1-391, mpc-x-391
-QUICK = ["mpc-g1-3101", "mpc-g2-3101"]            # one Gen1 and one Gen2, both on the firmware with the VST2 Plugins path
+FULL = ["mpc-g2-3110", "mpc-g1-3110", "mpc-g2-3101", "mpc-g2-3100", "mpc-x-3101", "mpc-sample-130", "mpc-sample-140"]   # retired: mpc-g1-391, mpc-x-391
+QUICK = ["mpc-x-3101", "mpc-g2-3101"]            # one Gen1 (an MPC X) and one Gen2, both on the firmware with the VST2 Plugins path
 SAMPLES = ["mpc-sample-130", "mpc-sample-140"]
 NO_EMU = re.compile(r"(\.md$|^docs/|^LICENSE$|^NOTICE|^tested\.json$|^tests/(run\.sh|addins\.sh|drive\.c|fixture\.py|snapshot_catalog\.py|catalog-snapshot\.json|devices/))")
 MANAGER = re.compile(r"^(src/|vst/|daemon/)")

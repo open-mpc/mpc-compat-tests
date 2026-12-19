@@ -217,6 +217,33 @@
    "desktop_install_update_remove": 165,
    "desktop_addin_install_remove": 35,
    "modeslot_app": 100
+  },
+  "mpc-x-3101": {
+   "fresh_install": 14,
+   "plugin_install_update_remove": 276,
+   "addin_install_remove": 182,
+   "self_update": 172,
+   "long_press": 26,
+   "theme_survives_update": 297,
+   "drive_name_with_space": 263,
+   "exfat_noexec_drive": 167,
+   "full_disk": 334,
+   "readonly_addins": 43,
+   "power_cut_mid_apply": 343,
+   "catalog_retry": 32,
+   "vst2_plugin_json": 43,
+   "zip_install_by_hand": 344,
+   "zip_install_by_hand_t": 277,
+   "zip_addin_by_hand": 158,
+   "store_install_update_remove": 618,
+   "store_install_update_remove_t": 274,
+   "store_list": 25,
+   "store_dependency": 61,
+   "store_addin_install_remove": 87,
+   "store_sync_prune": 105,
+   "store_device_limited": 38,
+   "desktop_install_update_remove": 249,
+   "desktop_addin_install_remove": 75
   }
  }
 }

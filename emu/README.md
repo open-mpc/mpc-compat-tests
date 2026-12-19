@@ -40,7 +40,7 @@ Building the instances (once; about ten minutes each, needs the firmware images 
     emu/qe scripts/build_scripts/new_instance.sh --name mpc-g1-391  --product-code ACVA --firmware $FIRMWARE_DIR/MPC-3.9.1-Gen1-update.img
     emu/qe scripts/build_scripts/new_instance.sh --name mpc-g2-3100 --product-code ACVG --firmware $FIRMWARE_DIR/MPC-3.10.0-Gen2-update.img
 
-Any other firmware or model is another instance (`--name`, `--product-code`), run with `./run.sh -i <name>`; `mpc-g1-3101` and
+Any other firmware or model is another instance (`--name`, `--product-code`), run with `./run.sh -i <name>`; `mpc-x-3101` (an MPC X) and
 `mpc-g2-3101` are MPC OS 3.10.1, `mpc-g1-3110` and `mpc-g2-3110` are 3.11.0. The scenarios do not name a firmware: the preparation asks the MPC binary whether it loads plugins
 from `<drive>/VST2 Plugins`, sets the machine up accordingly, and the few checks that differ by design read `t.external`.
 
