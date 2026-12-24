@@ -1,5 +1,5 @@
-"""Attempts to reproduce open-mpc/plugin-manager#104 on the emulator: an update that never takes, a plugin that stays under Available,
-and the Plugin Manager app that will not reinstall after a removal. Each scenario sets up one condition the reports point at and checks
+"""Attempts to reproduce open-mpc/plugin-manager#104 on the emulator: an update that never takes, and a plugin that stays under
+Available. Each scenario sets up one condition the reports point at and checks
 what the Manager shows afterwards. Only on firmware that loads plugins from "<drive>/VST2 Plugins" (MPC OS 3.10.1+), where the reports are."""
 import time
 from run import scenario
@@ -132,40 +132,3 @@ def r104_install_to_card_then_reopen(t):
     t.eq(probe_state(t, st, "on the card, target internal"), ("1.0.0", "installed"), "a plugin on the card shows as installed")
     st = restart(t)
     t.eq(probe_state(t, st, "after an MPC restart"), ("1.0.0", "installed"), "still installed after MPC restarts")
-
-
-@scenario
-def r104_app_remove_reinstall(t):
-    """#104 (3): the Plugin Manager app installed from the catalog, removed with the Manager, then installed again: the Manager must
-    show it as not installed in between, and the second install must bring the app back (its files, its daemon, its tile)."""
-    if not t.external: return
-    from modeslot import serve_app, app_checks
-    ver = serve_app(t)
-    st = t.refresh()
-    if st.get("migrate"): t.vm.api("migrate?on=0", post=True)
-    t.queue("pm-app")
-    res, lg = t.apply()
-    t.eq(res.get("pm-app"), ("ok", "install %s" % ver), "result of the first install")
-    app_checks(t, "first install")
-    st = t.reopen()
-    # once the app is in, its own daemon answers the web API; this scenario can drive it only when that daemon reads the fixture catalog
-    # (an app built with the fixture's CATALOG_URL), not the published app, which looks for the live site
-    if not t.plugin("emu-probe", st):
-        log("    the app's daemon does not read the fixture catalog (a published or release build): removal and reinstall not driven")
-        return
-    t.eq(t.plugin("pm-app", st).get("installed"), ver, "the Manager sees the app")
-    t.queue("pm-app", "remove")
-    res, lg = t.apply()
-    t.eq(res.get("pm-app", ("",))[0], "ok", "result of the removal")
-    t.check(not t.vm.exists("/data/mpc-addins/pm-app"), "the app's folder is gone")
-    st = t.reopen()
-    p = t.plugin("pm-app", st)
-    log("    after the removal: pm-app installed=%r state=%r" % (p.get("installed"), p.get("state")))
-    t.eq((p.get("installed") or "", p.get("state")), ("", "install"), "after the removal the Manager offers the app again, not as installed")
-    t.queue("pm-app")
-    res, lg = t.apply()
-    t.eq(res.get("pm-app"), ("ok", "install %s" % ver), "result of the second install")
-    t.check(t.vm.exists("/data/mpc-addins/pm-app/modeslot.so"), "the app is back in /data/mpc-addins/pm-app")
-    app_checks(t, "reinstalled")
-    st = t.reopen()
-    t.eq(t.plugin("pm-app", st).get("installed"), ver, "the Manager sees the reinstalled app")

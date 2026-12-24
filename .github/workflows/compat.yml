@@ -120,13 +120,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/gcc-images
-          key: gcc-images-arm32v7-gcc11-bullseye-arm64v8-gcc12-bookworm-v1
+          key: gcc-images-arm32v7-gcc11-bullseye-arm32v7-gcc12-bookworm-arm64v8-gcc12-bookworm-v1
       - name: Compiler images
         if: steps.built.outputs.cache-hit != 'true'
         run: |
           if [ -f /tmp/gcc-images/gcc.tar ]; then docker load -q -i /tmp/gcc-images/gcc.tar; else
-            docker pull -q --platform linux/arm/v7 arm32v7/gcc:11-bullseye && docker pull -q --platform linux/arm64 arm64v8/gcc:12-bookworm
-            mkdir -p /tmp/gcc-images && docker save -o /tmp/gcc-images/gcc.tar arm32v7/gcc:11-bullseye arm64v8/gcc:12-bookworm; fi
+            docker pull -q --platform linux/arm/v7 arm32v7/gcc:11-bullseye && docker pull -q --platform linux/arm/v7 arm32v7/gcc:12-bookworm && docker pull -q --platform linux/arm64 arm64v8/gcc:12-bookworm
+            mkdir -p /tmp/gcc-images && docker save -o /tmp/gcc-images/gcc.tar arm32v7/gcc:11-bullseye arm32v7/gcc:12-bookworm arm64v8/gcc:12-bookworm; fi
       - name: Skin cache (the project's own artwork)
         if: steps.built.outputs.cache-hit != 'true'
         uses: actions/cache@v4
@@ -138,7 +138,9 @@ jobs:
         env:
           PM: ${{ github.workspace }}/plugin-manager
           MPC_VST: ${{ github.workspace }}/mpc-vst-plugins
-        run: compat/emu/build.sh
+        run: |
+          python3 -c "import PIL" 2>/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil >/dev/null; }   # the launcher app's icon
+          compat/emu/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: manager-build

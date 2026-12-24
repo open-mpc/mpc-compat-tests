@@ -18,7 +18,7 @@ NOISE = [re.compile(x) for x in (
 # them on anything left. The others leave what they installed on purpose (PM_AUDIT=1 still lists them)
 UNINSTALL = {"plugin_install_update_remove", "addin_install_remove", "zip_install_by_hand", "zip_install_by_hand_t", "zip_addin_by_hand",
              "store_install_update_remove", "store_install_update_remove_t", "store_dependency", "store_addin_install_remove",
-             "desktop_install_update_remove", "desktop_addin_install_remove", "modeslot_app", "sample_uninstall", "audit_idle"}
+             "desktop_install_update_remove", "desktop_addin_install_remove", "launcher30_uninstall", "sample_uninstall", "audit_idle"}
 CHANGED_OK = re.compile(r"/MPC( Sample)?\.settings$")    # edited by every install and removal; audit-settings.diff shows how
 SAMPLE_OK = re.compile(r"/mpc-addins(/sample-rack(/.*)?)?$|/TempProjects/")   # the RACK addin stays when its last plugin goes
 

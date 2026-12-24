@@ -324,6 +324,12 @@ class VM:
             raise Fail("guest command failed (%d): %s\n%s" % (r.returncode, cmd, out[-2000:]))
         return r.returncode, out
 
+    def get_bytes(self, cmd, timeout=120):
+        """What a guest command writes, as bytes (sh() decodes it as text): for a binary file."""
+        r = subprocess.run(self._ssh() + [cmd], capture_output=True, timeout=int(slow(timeout)))
+        if r.returncode: raise Fail("guest command failed (%d): %s\n%s" % (r.returncode, cmd, r.stderr.decode("utf-8", "replace")[-500:]))
+        return r.stdout
+
     def out(self, cmd, **kw):
         return self.sh(cmd, **kw)[1]
 

@@ -2,12 +2,8 @@
  "note": "Seconds per scenario on a desktop (QEMU TCG), from the harness's summary.json; used only to balance shards.",
  "instances": {
   "mpc-g1-3101": {
-   "fresh_install": 14,
    "plugin_install_update_remove": 276,
    "addin_install_remove": 182,
-   "self_update": 172,
-   "long_press": 26,
-   "theme_survives_update": 297,
    "drive_name_with_space": 263,
    "exfat_noexec_drive": 167,
    "full_disk": 334,
@@ -29,12 +25,8 @@
    "desktop_addin_install_remove": 75
   },
   "mpc-g1-391": {
-   "fresh_install": 15,
    "plugin_install_update_remove": 277,
    "addin_install_remove": 188,
-   "self_update": 197,
-   "long_press": 29,
-   "theme_survives_update": 327,
    "drive_name_with_space": 507,
    "exfat_noexec_drive": 179,
    "full_disk": 360,
@@ -56,12 +48,8 @@
    "desktop_addin_install_remove": 77
   },
   "mpc-g2-3100": {
-   "fresh_install": 5,
    "plugin_install_update_remove": 168,
    "addin_install_remove": 93,
-   "self_update": 100,
-   "long_press": 16,
-   "theme_survives_update": 192,
    "drive_name_with_space": 358,
    "exfat_noexec_drive": 119,
    "full_disk": 184,
@@ -83,12 +71,8 @@
    "desktop_addin_install_remove": 27
   },
   "mpc-g2-3101": {
-   "fresh_install": 5,
    "plugin_install_update_remove": 163,
    "addin_install_remove": 90,
-   "self_update": 99,
-   "long_press": 16,
-   "theme_survives_update": 190,
    "drive_name_with_space": 167,
    "exfat_noexec_drive": 121,
    "full_disk": 177,
@@ -110,9 +94,7 @@
    "desktop_addin_install_remove": 27
   },
   "mpc-x-391": {
-   "fresh_install": 18,
    "plugin_install_update_remove": 273,
-   "long_press": 28,
    "zip_install_by_hand": 428,
    "zip_install_by_hand_t": 270,
    "zip_addin_by_hand": 149,
@@ -163,12 +145,8 @@
    "desktop_addin_install_remove": 26
   },
   "mpc-g1-3110": {
-   "fresh_install": 26,
    "plugin_install_update_remove": 371,
    "addin_install_remove": 226,
-   "self_update": 339,
-   "long_press": 49,
-   "theme_survives_update": 490,
    "drive_name_with_space": 308,
    "exfat_noexec_drive": 198,
    "full_disk": 364,
@@ -187,16 +165,11 @@
    "store_sync_prune": 95,
    "store_device_limited": 100,
    "desktop_install_update_remove": 259,
-   "desktop_addin_install_remove": 109,
-   "modeslot_app": 175
+   "desktop_addin_install_remove": 109
   },
   "mpc-g2-3110": {
-   "fresh_install": 11,
    "plugin_install_update_remove": 190,
    "addin_install_remove": 113,
-   "self_update": 178,
-   "long_press": 35,
-   "theme_survives_update": 219,
    "drive_name_with_space": 194,
    "exfat_noexec_drive": 142,
    "full_disk": 208,
@@ -215,16 +188,11 @@
    "store_sync_prune": 110,
    "store_device_limited": 121,
    "desktop_install_update_remove": 165,
-   "desktop_addin_install_remove": 35,
-   "modeslot_app": 100
+   "desktop_addin_install_remove": 35
   },
   "mpc-x-3101": {
-   "fresh_install": 14,
    "plugin_install_update_remove": 276,
    "addin_install_remove": 182,
-   "self_update": 172,
-   "long_press": 26,
-   "theme_survives_update": 297,
    "drive_name_with_space": 263,
    "exfat_noexec_drive": 167,
    "full_disk": 334,

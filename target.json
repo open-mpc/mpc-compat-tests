@@ -1,6 +1,6 @@
 {
  "note": "What the compat workflow tests unless a run says otherwise: the scheduled runs, and the page's 'code under test'. owner/repo@ref; qengine is a commit of Peyton-C/QEngine.",
- "plugin_manager": "open-mpc/plugin-manager@main",
+ "plugin_manager": "open-mpc/plugin-manager@ui/discover-readability",
  "mpc_vst": "open-mpc/mpc-vst-plugins@main",
  "qengine": "83a03e5"
 }

@@ -7,7 +7,8 @@
 #   --ref    build the Manager's C from that commit instead of the working tree (a test that must fail before a fix runs against it)
 #   --label  the name of this build (default: "work", or the ref)
 # The skin (vst/build/skin, all three theme folders) is built once by vst/build_themes.sh and reused: it takes about 15 minutes and does
-# not depend on the C. Needs Docker with arm32v7 and arm64 emulation, and an mpc-vst-plugins checkout (MPC_VST).
+# not depend on the C. Needs Docker with arm32v7 and arm64 emulation, an mpc-vst-plugins checkout (MPC_VST) and, for a 3.0 source (one with
+# shim/, whose launcher app is packaged too), Pillow and the network (the pinned Addin Restore script).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; pm="${PM:-$(cd "$here/../../plugin-manager" && pwd)}"
 MV="${MPC_VST:-$(cd "$pm/../.." && pwd)/open-mpc}"
@@ -29,7 +30,7 @@ fi
 src="$pm"
 if [ -n "$ref" ]; then
     src="$out/pm/$label/src"; rm -rf "$src"; mkdir -p "$src"
-    git -C "$pm" archive "$ref" src vst | tar -xf - -C "$src"
+    git -C "$pm" archive "$ref" src vst $(git -C "$pm" ls-tree --name-only "$ref" shim) | tar -xf - -C "$src"
 fi
 python3 "$MV/tools/gen_vst.py" "$src/vst/vst.json" --params-h >/dev/null
 eval "$(python3 "$MV/tools/gen_vst.py" "$pm/vst/vst.json" --shell | grep -E '^(CFLAGS|CFLAGS_ARM|CFLAGS_A64|LIBS)=')"
@@ -136,24 +137,36 @@ mkdir -p "$out/cache/go"
 docker run --rm -u "$U" -v "$MV/tools/desktop":/src:ro -v "$fx":/o -v "$out/cache/go":/go -e GOPATH=/go -e GOCACHE=/go/cache -e GOFLAGS=-mod=mod \
     -e CGO_ENABLED=0 -e GOOS=linux -e GOARCH=amd64 -w /src golang:1.26 go build -trimpath -ldflags "-X main.version=emu" -o /o/mpc-installer .
 MPC_VST="$MV" python3 "$here/fixture.py" "$out" "$label" $VA $VB
-# the published Plugin Manager app (modeslot.py), as released
-APP=https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-app-v2.5.1
-mkdir -p "$out/cache"
-for p in armv7:368a5dd04633a1525b3f146ee1bff883b48062856d2931c3151eb5e47882670e aarch64:b9aa55ac893137d42196fe7dcd77822830f173b7909c812776a9851100387bd7; do
-    n="Plugin-Manager-App-2.5.1-mpc-${p%:*}.zip"; az="$out/cache/$n"
-    [ -f "$az" ] || curl -fsSL -o "$az" "$APP/$n"
-    echo "${p#*:}  $az" | sha256sum -c --quiet - || { echo "$n is not the published 2.5.1" >&2; rm -f "$az"; exit 1; }
-    cp "$az" "$fx/"
-done
-# the published Plugin Manager zips (routes.py published_manager_*: PM_PUBLISHED_VERSIONS, default 2.3.1 and 2.5.2), as released
-for p in 2.3.1:armv7:0f4d7048c0bae177b08e7555be90f30ef3dac3a0b117988de31aa11bf70aebba 2.3.1:aarch64:a74d58eefbbab8f63b23de5a03172477b9381be7f45269159b3dd0a4648a3fe5 \
-         2.5.2:armv7:9781939a730ef7f89322dcd697fb26b408f4fe9ec49000638c39bcb497065b8f 2.5.2:aarch64:050800478a5deb3f086cbdacedcf0446788ed35580af9e19aeebc36e979535c9; do
-    IFS=: read -r v a sum <<< "$p"
-    n="Plugin-Manager-G2-$v-mpc-$a.zip"; mz="$out/cache/$n"
-    [ -f "$mz" ] || curl -fsSL -o "$mz" "https://github.com/open-mpc/plugin-manager/releases/download/plugin-manager-g2-v$v/$n"
-    echo "$sum  $mz" | sha256sum -c --quiet - || { echo "$n is not the published $v" >&2; rm -f "$mz"; exit 1; }
-    cp "$mz" "$fx/"
-done
+# the 3.0 launcher app (launcher.py), from the source under test and packaged by its own shim/package_launcher.sh, under two version numbers;
+# only the addresses its daemon reads differ (the fixture's; what the fixture does not have answers 404 at once). Built in a copy, so the
+# plugin-manager checkout is not written to.
+rm -f "$fx"/Plugin-Manager-Launcher-*.zip
+if [ -f "$src/shim/package_launcher.sh" ]; then
+    python3 -c "import PIL" 2>/dev/null || { echo "the launcher app's icon needs Pillow (python3-pil)" >&2; exit 2; }
+    LDEF="$DEF -DTILES_BASE='\"$FIX/tiles/\"' -DCONTROLLERS_URL='\"$FIX/controllers.json\"' -DDEVICE_APPS_URL='\"$FIX/device_apps.json\"'"
+    for arch in armv7 aarch64; do
+        case $arch in   # where package_launcher.sh takes the two programs from; the flags are vst/build_daemon.sh's
+            armv7)   img=arm32v7/gcc:11-bullseye; plat=linux/arm/v7; xf="-march=armv7-a -mfpu=neon -mtune=cortex-a17"; d=daemon/openmpc-pm-daemon-armv7; s=splash/openmpc-pm-splash-armv7 ;;
+            aarch64) img=arm64v8/gcc:12-bookworm; plat=linux/arm64; xf=""; d=bgserver-aarch64/openmpc-pm-daemon; s=bgserver-aarch64/openmpc-pm-splash ;;
+        esac
+        for ver in $VA $VB; do
+            o="$out/pm/$label/launcher-$arch-$ver"; z="$o/dist/Plugin-Manager-Launcher-$ver-mpc-$arch.zip"
+            if [ -f "$z" ] && [ -z "$(find "$src/src" "$src/shim" "$src/vst/params.json" "$src/vst/skin_taps.py" "$skin" "$here/build.sh" -newer "$z" ! -name 'openmpc-pm-shim*.so' -type f -print -quit)" ]; then
+                echo "== launcher app $ver $arch: up to date"; cp "$z" "$fx/"; continue; fi
+            echo "== launcher app $ver $arch"
+            rm -rf "$o"; mkdir -p "$o/dist" "$o/t/vst/build/skin" "$o/t/vst/build/${d%/*}" "$o/t/vst/build/${s%/*}"
+            tar -C "$src" --exclude=vst/build -cf - src vst shim | tar -C "$o/t" -xf -
+            cp -a --reflink=auto "$skin" "$o/t/vst/build/skin/"
+            sed -i "s/^#define PM_VERSION \".*\"/#define PM_VERSION \"$ver\"/" "$o/t/src/manager.c"
+            docker run --rm --platform $plat -u "$U" -v "$o/t":/b -w /b $img bash -euc "
+                gcc -DPM_DAEMON -O2 -ftree-vectorize $xf -w -std=gnu11 $LDEF -Isrc src/daemon.c -lpthread -ldl -lm -Wl,--no-undefined -o vst/build/$d
+                gcc -O2 -w -std=gnu11 -Isrc src/splash.c -static -o vst/build/$s
+                strip vst/build/$d vst/build/$s"
+            if ! MPC_VST="$MV" sh "$o/t/shim/package_launcher.sh" "$o/dist" $arch > "$o/package.log" 2>&1; then tail -n 20 "$o/package.log" >&2; exit 1; fi
+            rm -rf "$o/t"; cp "$z" "$fx/"
+        done
+    done
+fi
 # what full_disk fills a drive with (src/fill.c): served beside the zips, not in any catalog
 for arch in armv7 aarch64; do cp "$out/fixture-work/$arch/pm-fill" "$fx/pm-fill-$arch"; done
 git -C "$pm" rev-parse ${ref:-HEAD} > "$fx/commit" 2>/dev/null || true

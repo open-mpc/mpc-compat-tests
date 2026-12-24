@@ -6,8 +6,6 @@
   "drive_name_with_space",
   "exfat_noexec_drive",
   "full_disk",
-  "long_press",
-  "r104_app_remove_reinstall",
   "r104_install_to_card_then_reopen",
   "r104_no_manifest",
   "r104_update_after_by_hand",
@@ -54,7 +52,7 @@
    "sha256": "1df320c8b4f8a5ce4f212a6b89d6009bed3e794278a0ecb0ed609a5f0bf55364",
    "shards": 4,
    "smoke": [
-    "fresh_install"
+    "plugin_install_update_remove"
    ]
   },
   {
@@ -64,9 +62,7 @@
    "sha256": "b24857470114d354e370ffaecfb44a83ed435bf7dff65d8b982ebc8cac475b0a",
    "shards": 2,
    "smoke": [
-    "fresh_install",
     "plugin_install_update_remove",
-    "self_update",
     "catalog_retry",
     "store_install_update_remove_t"
    ]
@@ -78,7 +74,8 @@
    "sha256": "f9297e37fe2e29cf067073cf6ffe360010c96adc889afdbf8896a7132e34e685",
    "shards": 4,
    "smoke": [
-    "fresh_install"
+    "launcher30_first_run",
+    "launcher30_opens_over_idle_mpc"
    ]
   },
   {
@@ -88,9 +85,9 @@
    "sha256": "8ff0d046e59175639629a1b64808c0eb0731eec7691442a9ed8a08e56ee3be8e",
    "shards": 2,
    "smoke": [
-    "fresh_install",
+    "launcher30_first_run",
+    "launcher30_opens_over_idle_mpc",
     "plugin_install_update_remove",
-    "self_update",
     "catalog_retry",
     "store_install_update_remove_t"
    ]

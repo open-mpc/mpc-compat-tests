@@ -6,12 +6,12 @@ what is on the device. [QEngine](https://github.com/Peyton-C/QEngine) boots the 
     emu/build.sh          # the Manager for armv7 and aarch64, pointed at the fixture catalog, plus the fixture packages
     emu/run.sh            # every scenario on a Gen1 and a Gen2 machine, side by side
 
-`run.sh -k self_update` runs one scenario, `-i mpc-g2-391` picks an instance, `--list` names the scenarios, `--label` picks a build.
+`run.sh -k catalog_retry` runs one scenario, `-i mpc-g2-391` picks an instance, `--list` names the scenarios, `--label` picks a build.
 Results: `results/<instance>/<build>/summary.json`, and per scenario the screen captures and the device's own logs.
 
 Three tiers, from a quick look to everything:
 
-    emu/run.sh --tier quick                  # four scenarios on one Gen1 and one Gen2
+    emu/run.sh --tier quick                  # three scenarios on one Gen1 and one Gen2
     emu/run.sh --tier changed [--since REF]  # what the files changed since REF (default origin/main) need
     emu/run.sh --tier full                   # every scenario on all nine machines
 
@@ -71,12 +71,8 @@ environment, and what the screen shows.
 
 | Scenario | What it does |
 |---|---|
-| `fresh_install` | the Manager as first installed: listed, skin drawn, catalog read, install location found |
 | `plugin_install_update_remove` | a plugin installed with a tap, updated, removed |
 | `addin_install_remove` | an addin installed and removed; MPC really preloads it in between |
-| `self_update` | the Manager updates itself |
-| `theme_survives_update` | the dark theme is still there after the Manager's own update |
-| `long_press` | slow presses on a button count once each |
 | `power_cut_mid_apply` | QEMU is killed while an update keeps its safety copy (an installer that does not stage); after the reboot the update goes through |
 | `full_disk` | the install drive fills up: the message says so, a removal still works, MPC.settings stays whole |
 | `drive_name_with_space` | an exFAT card called "EMU CARD": registered, installed to, updated, removed |
@@ -84,7 +80,24 @@ environment, and what the screen shows.
 | `readonly_addins` | `/data/mpc-addins` read-only: an addin is refused before MPC stops, a plugin still installs |
 | `catalog_retry` | the catalog cannot be fetched at first; the Manager tries again on its own |
 | `vst2_plugin_json` | the MPC OS 3.10.1 install path: `VST2 Plugins` and a correct plugin.json (on older firmware the switch is written into MPC.settings) |
-| `modeslot_app` | the published Plugin Manager app zip (`modeslot.py`): MENU tile and page on MPC OS 3.10.1, a clean refusal elsewhere, removal |
+
+### The 3.0 launcher app (`launcher.py`, MPC OS 3.11 and later)
+
+Plugin Manager 3.0 is a launcher app with a display shim. `build.sh` packages it when the source under test has `shim/`.
+
+| Scenario | What it does |
+|---|---|
+| `launcher30_first_run` | the tile, the first run's card, OK installs the add-in (Addin Restore too on Gen2), and the tile opens the page over MPC |
+| `launcher30_not_now` | NOT NOW: nothing installed, full screen with MPC stopped, not asked again; EXIT and a crash bring MPC back |
+| `launcher30_opens_over_idle_mpc` | the page opens and closes over an MPC that is not redrawing; neither MPC nor the daemon restarts |
+| `launcher30_scroll_and_filters` | the six scroll buttons and the filter sheet, by touch, on a list of over 40 |
+| `launcher30_installs_plugin` | APPLY and RESTART MPC by touch, and MPC loads the plugin |
+| `launcher30_broken_shim` | a damaged shim: MPC starts without it and the tile falls back to the full screen |
+| `launcher30_self_update` | the app replaced by a newer one while MPC runs with the old shim |
+| `launcher30_uninstall` | removal leaves nothing, and MPC starts without the shim |
+
+What the page shows after a tap is read from the daemon's shared frame, not the screen: on virtio-gpu a write to the buffer on show is
+only seen at the next commit. Panel rotation and speed stay hardware checks.
 
 The MPC Sample (`mpc-sample-130`, AC50, built with `--product-code AC50 --firmware $FIRMWARE_DIR/MPC_SAMPLE_1.3.0_UPDATE.exe`, and
 `mpc-sample-140` from `MPC_Sample_1.4.0_Updater.exe`) has no plugin browser, so it runs its own scenarios instead (`sample_scenarios.py`, machine in `sample.py`): `sample_install`, `sample_plugin_loads`,
@@ -97,7 +110,6 @@ FINDINGS.md. A scenario can record a finding (what the device does that a user s
 |---|---|
 | `zip_install_by_hand`, `zip_install_by_hand_t` | a release zip's `install.sh` and `uninstall.sh` by hand, without and with `-t`: install, update over the older version, remove |
 | `zip_addin_by_hand` | an addin's `install.sh` and `uninstall.sh` by hand |
-| `published_manager_by_hand`, `published_manager_refused` | the published Manager zips (`PM_PUBLISHED_VERSIONS`, default 2.3.1 and 2.5.2; `build.sh` downloads them) by hand in order; and the newer one's `install.sh` refusing a firmware below its `min_os`, changing nothing (only where it applies) |
 | `store_install_update_remove`, `store_install_update_remove_t` | `mpc-store.sh` on the device, without and with `-t` |
 | `store_list`, `store_dependency`, `store_device_limited` | its list, a plugin that brings another, entries limited to a device and the reverse |
 | `store_addin_install_remove`, `store_sync_prune` | an addin through it; `sync` and `prune` |
@@ -113,8 +125,7 @@ state file (`.mpc-store`, `.openmpcpm-installed`), the Manager's cached zip of a
 `/data/mpc-addins`, and a `.bak-mpc-addins` backup once no addin is installed. On MPC OS 3.11 it also waits until MPC has run for
 75 s and checks Enable Enhancements, VST2 Support and Launchers are still on. MPC 3.11 turns them off at the next start when it was
 stopped in the second or two before it catches SIGTERM, because it then finds its `MPC.running` file left behind and takes that
-for a crash. `modeslot_app` runs it only for an app built with `pm-app-remove.sh` (the published 2.5.1 app has the older
-addin installer), and then also checks that the app took away its unit, its `/run` folders and its launcher tile.
+for a crash.
 
 `PM_AUDIT=1` lists every writable filesystem of the guest before and after each scenario and writes the difference to
 `audit-diff.txt` and the settings files' own diffs to `audit-settings.diff`. `audit_idle` is the control, MPC restarted and nothing

@@ -41,7 +41,7 @@ same code (flaky).
 ```
 python3 ledger.py add emu/results --pm ../plugin-manager --mpc-vst ../mpc-vst-plugins --qengine ../QEngine   # a local run
 python3 ledger.py add-art art --url <run url> --at <when>       # a compat run's downloaded results-* artifacts
-python3 ledger.py show --scenario self_update
+python3 ledger.py show --scenario launcher30_self_update
 python3 report.py --pm open-mpc/plugin-manager@main             # out/site/index.html
 ```
 

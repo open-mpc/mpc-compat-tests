@@ -10,7 +10,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 ALL=(mpc-g2-3110 mpc-g1-3110 mpc-g2-3101 mpc-g2-3100 mpc-x-3101 mpc-sample-130 mpc-sample-140)   # MPC OS 3.9.1 retired: -i mpc-g1-391, -i mpc-x-391
-QUICK=(fresh_install plugin_install_update_remove self_update catalog_retry)
+QUICK=(plugin_install_update_remove addin_install_remove catalog_retry)
 inst=(); rest=(); tier=; since=origin/main; jobs="${PM_EMU_JOBS:-}"; cap=; keys=0; dry=0; plan=0
 while [ $# -gt 0 ]; do case "$1" in
     -i) inst+=("$2"); shift 2 ;;
