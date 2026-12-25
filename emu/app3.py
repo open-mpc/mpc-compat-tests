@@ -148,7 +148,6 @@ def scenario(t):
             log("    fixture catalog latest: %s" % [(e["id"], e.get("latest")) for e in json.load(open(os.path.join(t.fx.www, "catalog.json")))["plugins"]])
             raise
         t.queue("emu-probe", do)
-        old = daemon_pid(t)
         res, lg = t.apply(secs=600)
         got = res.get("emu-probe", ("", ""))
         if not res and "== done" in lg:   # the restarted daemon takes the result file when it shows it, which can beat this read on a slow machine
@@ -159,7 +158,8 @@ def scenario(t):
         if what == "remove": t.check(not t.vm.exists(folder), "the plugin's folder is gone")
         else: t.check(t.vm.exists(folder), "%s: the plugin's folder is there" % what)
         t.check(wait("MPC", lambda: mpc_pid(t), 300), "%s: MPC is running again" % what)
-        t.check(wait("the new daemon", lambda: daemon_pid(t) not in ("", old) and answers(t), 180), "%s: the web page answers again" % what)
+        # the same daemon may carry on over MPC's restart (it is only restarted when its skin changed): running and answering is what counts
+        t.check(wait("the daemon", lambda: daemon_pid(t) and answers(t), 180), "%s: the web page answers again" % what)
 
     log("  uninstall")
     rc, out = t.vm.sh("sh -x %s/uninstall.sh >/tmp/uninstall.log 2>&1; echo uninstall.sh $?; tail -n 40 /tmp/uninstall.log; rm -rf %s; systemctl restart acvs; echo restart $?" % (APP, APP), check=False, timeout=int(slow(300)))
