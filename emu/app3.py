@@ -81,7 +81,7 @@ def scenario(t):
     tar = "app3.tar" if t.arch == "aarch64" else "app3-armv7.tar"
     log("  copy the app into Launchers/")
     t.vm.put(os.path.join(fx.src, tar), "/tmp/app3.tar")
-    t.vm.sh("mkdir -p %s/Launchers && tar xf /tmp/app3.tar -C %s/Launchers && chmod 755 %s/openmpc-pm-* %s/*.sh && sync" % (drive, drive, APP, APP))
+    t.vm.sh("mkdir -p %s/Launchers && tar xf /tmp/app3.tar -C %s/Launchers && chmod 755 %s/openmpc-pm-* %s/*.sh && { [ ! -d %s/armv7 ] || chmod 755 %s/armv7/openmpc-pm-*; } && sync" % (drive, drive, APP, APP, APP, APP))
     t.check(SHIM not in mpc_env(t), "no add-in before the first run")
 
     log("  the tile in MENU")

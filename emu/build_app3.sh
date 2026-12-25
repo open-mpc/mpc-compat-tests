@@ -15,14 +15,16 @@ esac
 mkdir -p "$fx"; rm -rf "$fx/u" "$fx/pkg" "$fx/$tar"
 for f in "$work"/*; do cp -L "$f" "$fx/"; done
 FIX=http://10.0.2.2:8731
-# the package as released, then the daemon swapped for one that reads the fixture
+# the package as released (a second argument is the CPU, for the older per-CPU zips), then the daemon swapped for one that reads the fixture
 (cd "$pm" && MPC_VST="$MV" sh shim/package_launcher.sh "$fx/pkg" "$arch" >/dev/null)
 docker run --rm --platform "$plat" -u "$(id -u):$(id -g)" -v "$pm":/b:ro -v "$fx":/o -w /b "$img" bash -euc "
     gcc -DPM_DAEMON -O2 -w -std=gnu11 -Isrc -DCATALOG_URL='\"$FIX/catalog.json\"' -DCATALOG_URL_FALLBACK='\"\"' -DPATCHES_URL='\"$FIX/patches.json\"' \
         -DPATCHES_URL_FALLBACK='\"\"' -DTILES_BASE='\"$FIX/tiles/\"' -DDEVICE_APPS_URL='\"$FIX/device_apps.json\"' -DCONTROLLERS_URL='\"$FIX/controllers.json\"' -DTHUMBS_URL='\"$FIX/thumbs-pack.json\"' -DTHUMBS_ZIP_URL='\"$FIX/thumbs-pack.zip\"' \
         src/daemon.c -lpthread -ldl -lm -o /o/openmpc-pm-daemon && strip /o/openmpc-pm-daemon"
 mkdir "$fx/u"; python3 -I -c 'import sys,zipfile,glob; zipfile.ZipFile(glob.glob(sys.argv[1]+"/*.zip")[0]).extractall(sys.argv[2])' "$fx/pkg" "$fx/u"
-cp "$fx/openmpc-pm-daemon" "$fx/u/plugin-manager/openmpc-pm-daemon"
+app="$fx/u/plugin-manager"   # one zip for every CPU keeps the 32-bit (Gen1) programs in armv7/; the older per-CPU zips at the top
+[ "$arch" = armv7 ] && [ -d "$app/armv7" ] && app="$app/armv7"
+cp "$fx/openmpc-pm-daemon" "$app/openmpc-pm-daemon"
 tar -C "$fx/u" -cf "$fx/$tar" plugin-manager
 rm -rf "$fx/u" "$fx/pkg" "$fx/openmpc-pm-daemon"
 ls -l "$fx/$tar"
