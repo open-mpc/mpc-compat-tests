@@ -278,8 +278,8 @@ class VM:
 
     # ---- the guest's shell and files
     def _ssh_opts(self):
-        return ["-q", "-p", str(self.ssh_port), "-i", self.key, "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
-                "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=8", "-o", "LogLevel=ERROR"]
+        return ["-p", str(self.ssh_port), "-i", self.key, "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=no",
+                "-o", "UserKnownHostsFile=/dev/null", "-o", "ConnectTimeout=%d" % int(slow(30)), "-o", "LogLevel=ERROR"]
 
     def _ssh(self):
         """One command. It goes over the machine's open connection when there is one (a key exchange is seconds of emulated CPU, and
@@ -313,7 +313,14 @@ class VM:
         if timeout is None: timeout = int(slow(120))
         t0 = time.time()
         try:
-            r = subprocess.run(self._ssh() + [cmd], capture_output=True, timeout=timeout, input=input)
+            for again in (3, 2, 1, 0):
+                r = subprocess.run(self._ssh() + [cmd], capture_output=True, timeout=timeout, input=input)
+                # 255 with nothing from the guest is ssh itself: an emulated Gen1 guest can be too busy to answer for a while.
+                # Not for wait_ssh (check=False, a short timeout), which has its own loop.
+                if r.returncode != 255 or r.stdout or not again or timeout <= 8: break
+                log("    ssh failed, trying again: %s (%s)" % (r.stderr.decode("utf-8", "replace").strip()[-200:] or "no message", cmd[:60]))
+                time.sleep(5)
+                if self.mux and (not self.mux_proc or self.mux_proc.poll() is not None): self._mux_up()
         except subprocess.TimeoutExpired:
             spent("ssh", time.time() - t0)
             if check: raise Fail("guest command timed out after %ds: %s" % (timeout, cmd))
