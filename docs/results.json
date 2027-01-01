@@ -1,8 +1,8 @@
 {
- "made": "2027-01-01T13:45:00Z",
+ "made": "2027-01-01T23:13:31Z",
  "target": {
   "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-  "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084"
+  "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c"
  },
  "cells": [
   {
@@ -56,7 +56,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -67,7 +67,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -75,12 +75,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "fresh_install",
    "ok": false,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -152,12 +152,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "plugin_install_update_remove",
    "ok": false,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -210,7 +210,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -221,7 +221,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -229,12 +229,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "addin_install_remove",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -287,7 +287,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -306,12 +306,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "self_update",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -366,23 +366,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "long_press",
    "ok": false,
-   "at": "2026-12-31T17:20:30Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-53000108344-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "long_press",
    "ok": false,
-   "at": "2027-01-01T13:44:45Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
    "current": true,
    "flaky": false,
-   "run": "gh-53141634561-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -435,7 +435,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -446,7 +446,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -514,12 +514,12 @@
    "instance": "mpc-g1-3110",
    "scenario": "drive_name_with_space",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
@@ -528,7 +528,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -588,7 +588,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -599,7 +599,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -670,7 +670,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -730,7 +730,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -738,12 +738,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "readonly_addins",
    "ok": true,
-   "at": "2027-01-01T13:44:45Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
    "current": true,
    "flaky": false,
-   "run": "gh-53141634561-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -804,23 +804,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "power_cut_mid_apply",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "power_cut_mid_apply",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -878,7 +878,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -886,12 +886,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "catalog_retry",
    "ok": true,
-   "at": "2027-01-01T13:44:45Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
    "current": true,
    "flaky": false,
-   "run": "gh-53141634561-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -944,7 +944,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -952,23 +952,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "vst2_plugin_json",
    "ok": true,
-   "at": "2026-12-31T17:20:30Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-53000108344-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "vst2_plugin_json",
    "ok": true,
-   "at": "2027-01-01T13:44:45Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
    "current": true,
    "flaky": false,
-   "run": "gh-53141634561-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1028,13 +1028,13 @@
   {
    "instance": "mpc-g1-3110",
    "scenario": "modeslot_app",
-   "ok": false,
-   "at": "2026-12-31T17:20:30Z",
+   "ok": true,
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-53000108344-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
@@ -1043,7 +1043,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1109,7 +1109,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1117,12 +1117,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "app_from_catalog",
    "ok": false,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1164,12 +1164,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_update_after_by_hand",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1211,12 +1211,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_update_renamed_folder",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1258,12 +1258,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_update_two_drives",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1305,12 +1305,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_no_manifest",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1352,12 +1352,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_install_to_card_then_reopen",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1399,12 +1399,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "r104_app_remove_reinstall",
    "ok": false,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g1-391",
@@ -1457,7 +1457,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1476,12 +1476,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "zip_install_by_hand",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -1556,7 +1556,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1575,12 +1575,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "zip_install_by_hand_t",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -1655,7 +1655,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1666,7 +1666,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1674,12 +1674,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "zip_addin_by_hand",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -1754,7 +1754,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1762,12 +1762,12 @@
    "instance": "mpc-g1-3110",
    "scenario": "published_manager_by_hand",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
@@ -1776,7 +1776,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1853,7 +1853,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1861,23 +1861,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "published_manager_refused",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "published_manager_refused",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -1952,7 +1952,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1963,7 +1963,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -1971,12 +1971,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_install_update_remove",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2051,7 +2051,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2062,7 +2062,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2070,12 +2070,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_install_update_remove_t",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2163,12 +2163,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_list",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2245,23 +2245,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "store_dependency",
    "ok": true,
-   "at": "2026-12-31T17:20:30Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-53000108344-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "store_dependency",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2336,7 +2336,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2347,7 +2347,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2355,12 +2355,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_addin_install_remove",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2448,12 +2448,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_sync_prune",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2533,7 +2533,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2541,12 +2541,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "store_device_limited",
    "ok": true,
-   "at": "2026-12-30T23:12:33Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "087e87d53cbc7e8530b515ab7685c1a52ca1ef5d",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52850810856-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2629,23 +2629,23 @@
    "instance": "mpc-g1-3110",
    "scenario": "desktop_install_update_remove",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-g2-3110",
    "scenario": "desktop_install_update_remove",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
@@ -2720,7 +2720,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2731,7 +2731,7 @@
    "at": "2027-01-01T13:44:45Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
    "mpc_vst": "85c262eb846c9565a2b38560e8eaf62d409c4084",
-   "current": true,
+   "current": false,
    "flaky": false,
    "run": "gh-53141634561-1"
   },
@@ -2739,12 +2739,12 @@
    "instance": "mpc-g2-3110",
    "scenario": "desktop_addin_install_remove",
    "ok": true,
-   "at": "2026-12-31T07:45:10Z",
+   "at": "2027-01-01T23:13:13Z",
    "pm": "f8182b48e259140d92a7d16cf286e06606e9b59d",
-   "mpc_vst": "9605797be6443c2e1e0361b989f60c848cc4dcfb",
-   "current": false,
+   "mpc_vst": "db2f7915f5429a6da5e9e940f9d8a926c53d377c",
+   "current": true,
    "flaky": false,
-   "run": "gh-52918896834-1"
+   "run": "gh-53208511593-1"
   },
   {
    "instance": "mpc-sample-130",
